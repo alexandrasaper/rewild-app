@@ -1,0 +1,450 @@
+import { useEffect, useMemo, useState } from 'react';
+import { trip, type TripDay } from './trip';
+import { announcements, timeAgo } from './announcements';
+import { computeRecap } from './recap';
+import Directory from './DirectoryScreen';
+import Guide, { type Page } from './GuideScreen';
+import Updates from './UpdatesScreen';
+import Share, { type Template } from './ShareScreen';
+
+type View = 'home' | 'itinerary' | 'directory' | 'guide' | 'updates' | 'share';
+
+// ── date helpers ──────────────────────────────────────────────
+const MS_DAY = 86400000;
+const atStartOfDay = (iso: string) => new Date(`${iso}T00:00:00+02:00`);
+
+function tripStatus(now: Date) {
+  const start = atStartOfDay(trip.startDate);
+  const end = atStartOfDay(trip.endDate);
+  if (now < start) {
+    const days = Math.ceil((start.getTime() - now.getTime()) / MS_DAY);
+    return { phase: 'before' as const, days };
+  }
+  if (now > new Date(end.getTime() + MS_DAY)) {
+    return { phase: 'after' as const, days: 0 };
+  }
+  const dayNo = Math.floor((now.getTime() - start.getTime()) / MS_DAY) + 1;
+  return { phase: 'during' as const, dayNo };
+}
+
+function currentDayNumber(now: Date) {
+  const s = tripStatus(now);
+  return s.phase === 'during' ? s.dayNo : 0;
+}
+
+// ── icons (inline, so they work offline) ──────────────────────
+const Ico = {
+  home: 'M3 11.5 12 4l9 7.5M5 10v10h5v-6h4v6h5V10',
+  itinerary: 'M7 3v4M17 3v4M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z',
+  directory: 'M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM21 20v-1a4 4 0 0 0-3-3.87M16 4.13A4 4 0 0 1 16 11.9',
+  guide: 'M4 5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5ZM13 3v5h5',
+  updates: 'M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0',
+  lock: 'M6 10V8a6 6 0 1 1 12 0v2M5 10h14v10H5V10Z',
+};
+
+function NavIcon({ d }: { d: string }) {
+  return (
+    <svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} />
+    </svg>
+  );
+}
+
+// ── interactive expedition map ────────────────────────────────
+// Stop coordinates as % of the map SVG (viewBox 900×1060), from the
+// marker positions baked into expedition-map.svg:
+//   Victoria Falls (470.6, 409.5) · Okavango Delta (383.4, 460.8) · Cape Town (276.7, 931.4)
+const STOP_XY = [
+  { x: 52.29, y: 38.63 },
+  { x: 42.6, y: 43.47 },
+  { x: 30.74, y: 87.87 },
+];
+
+function InteractiveMap({ now, onJump }: { now: Date; onJump: (day: number) => void }) {
+  const curr = currentDayNumber(now);
+  const activeLeg = trip.legs.findIndex(
+    (l) => curr >= Math.min(...l.dayNumbers) && curr <= Math.max(...l.dayNumbers),
+  );
+  const preTrip = curr <= 0;
+  const pulseIdx = preTrip ? 0 : activeLeg;
+  const caption = preTrip
+    ? 'The journey begins at Victoria Falls'
+    : activeLeg >= 0
+      ? `You're in ${trip.legs[activeLeg].label} · Day ${curr}`
+      : 'Journey complete — rewilded';
+
+  return (
+    <>
+      <div className="imap-cap">{caption}</div>
+      <div className="imap">
+        <img
+          src={`${import.meta.env.BASE_URL}images/expedition-map.svg`}
+          alt="Illustrated expedition map of Southern Africa — Victoria Falls, the Okavango Delta, and Cape Town"
+        />
+        {trip.legs.map((leg, i) => {
+          const firstDay = Math.min(...leg.dayNumbers);
+          const { x, y } = STOP_XY[i];
+          return (
+            <button
+              key={leg.label}
+              className="hotspot"
+              style={{ left: `${x}%`, top: `${y}%` }}
+              onClick={() => onJump(firstDay)}
+              aria-label={`${leg.label} — open itinerary`}
+            >
+              {i === pulseIdx && <span className="marker active" />}
+            </button>
+          );
+        })}
+      </div>
+      <div className="route">
+        {trip.legs.map((leg) => {
+          const max = Math.max(...leg.dayNumbers);
+          const min = Math.min(...leg.dayNumbers);
+          const active = curr >= min && curr <= max;
+          const done = curr > max;
+          return (
+            <button
+              key={leg.label}
+              className={`leg${active ? ' active' : ''}${done ? ' done' : ''}`}
+              onClick={() => onJump(min)}
+            >
+              <span className="dot" />
+              <span className="place">{leg.label}</span>
+              <span className="ctry">{leg.country}</span>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+// ── a single day ──────────────────────────────────────────────
+function DayCard({ day, now, preview }: { day: TripDay; now: Date; preview: boolean }) {
+  const dateLabel = new Date(`${day.date}T12:00:00+02:00`).toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+  const detail = day.detail;
+  const revealAt = detail ? new Date(detail.revealAt) : null;
+  const revealed = detail ? preview || now >= revealAt! : false;
+  const revealLabel = revealAt
+    ? revealAt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+    : '';
+
+  return (
+    <div className="day" id={`day-${day.dayNumber}`}>
+      <div className="day-top">
+        <span className="day-no">Day {day.dayNumber}</span>
+        <span className="day-date">{dateLabel}</span>
+      </div>
+      <div className="day-region">{day.region} · {day.country}</div>
+      <h3 className="h-card">{day.title}</h3>
+      <p className="day-overview">{day.overview}</p>
+      {day.stay && <div className="day-stay">Overnight · {day.stay}</div>}
+
+      {detail && !revealed && (
+        <div className="locked">
+          <svg className="lock-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <path d={Ico.lock} />
+          </svg>
+          <span>Tonight's full plan unlocks the evening of {revealLabel}.</span>
+        </div>
+      )}
+
+      {detail && revealed && (
+        <div className="reveal">
+          <ul className="sched">
+            {detail.schedule.map((s, i) => (
+              <li key={i}>
+                <span className="t">{s.time}</span>
+                <span className="x">{s.text}</span>
+              </li>
+            ))}
+          </ul>
+          {detail.whatToWear && (
+            <div className="kv">
+              <div className="k">Wear</div>
+              <div className="v">{detail.whatToWear}</div>
+            </div>
+          )}
+          {detail.bring && detail.bring.length > 0 && (
+            <div className="kv">
+              <div className="k">Bring</div>
+              <div className="tags">
+                {detail.bring.map((b, i) => (
+                  <span key={i} className="tag">{b}</span>
+                ))}
+              </div>
+            </div>
+          )}
+          {detail.note && <p className="note">{detail.note}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── recap card (post-trip home hero) ─────────────────────────
+function RecapCard({ openShare }: { openShare: (tpl?: Template) => void }) {
+  const r = computeRecap();
+  const stats: [string, string][] = [
+    [String(r.days), 'Days'],
+    [String(r.nights), 'Nights'],
+    [String(r.countries), 'Countries'],
+    [r.km.toLocaleString(), 'Km'],
+  ];
+  return (
+    <div className="recap">
+      <p className="eyebrow">Your REWILD, by the numbers</p>
+      <div className="recap-grid">
+        {stats.map(([n, l]) => (
+          <div className="recap-stat" key={l}>
+            <div className="recap-n">{n}</div>
+            <div className="recap-l">{l}</div>
+          </div>
+        ))}
+      </div>
+      <button className="save-btn" onClick={() => openShare('recap')}>Create your recap</button>
+    </div>
+  );
+}
+
+// ── today card (during-trip home hero) ───────────────────────
+function TodayCard({ now, onJump }: { now: Date; onJump: (day: number) => void }) {
+  const curr = currentDayNumber(now);
+  const today = trip.days.find((d) => d.dayNumber === curr);
+  if (!today) return null;
+  const det = today.detail;
+  const revealed = det ? now >= new Date(det.revealAt) : false;
+  const dateLabel = new Date(`${today.date}T12:00:00+02:00`).toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+  return (
+    <button className="today" onClick={() => onJump(today.dayNumber)}>
+      <div className="today-top">
+        <span className="eyebrow" style={{ margin: 0 }}>Today · Day {today.dayNumber}</span>
+        <span className="day-date">{dateLabel}</span>
+      </div>
+      <h3 className="h-card">{today.title}</h3>
+      <div className="day-region">{today.region} · {today.country}</div>
+      {revealed && det ? (
+        <ul className="sched today-sched">
+          {det.schedule.slice(0, 3).map((s, i) => (
+            <li key={i}>
+              <span className="t">{s.time}</span>
+              <span className="x">{s.text}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted today-locked">Tonight&rsquo;s full plan unlocks this evening.</p>
+      )}
+      <span className="today-cta">See the full day →</span>
+    </button>
+  );
+}
+
+// ── views ─────────────────────────────────────────────────────
+function Home({ now, go, onJump, openShare, openGuide }: { now: Date; go: (v: View) => void; onJump: (day: number) => void; openShare: (tpl?: Template) => void; openGuide: (page?: Page) => void }) {
+  const status = tripStatus(now);
+  return (
+    <div className="view">
+      <div className="hero">
+        {status.phase === 'before' && (
+          <>
+            <div className="count-num">{status.days}</div>
+            <div className="count-label">Days until Southern Africa</div>
+          </>
+        )}
+        {status.phase === 'during' && (
+          <>
+            <div className="count-num">{status.dayNo}</div>
+            <div className="count-label">Day {status.dayNo} of {trip.days.length}</div>
+          </>
+        )}
+        {status.phase === 'after' && (
+          <>
+            <div className="count-num" style={{ fontSize: '44px' }}>Rewilded.</div>
+            <div className="count-label">Until next time</div>
+          </>
+        )}
+        <p className="tagline">{trip.tagline}</p>
+      </div>
+
+      {status.phase === 'during' && <TodayCard now={now} onJump={onJump} />}
+      {status.phase === 'after' && <RecapCard openShare={openShare} />}
+
+      {announcements[0] && (
+        <button className="ann-latest" onClick={() => go('updates')}>
+          <div className="ann-latest-top">
+            <span className="eyebrow" style={{ margin: 0 }}>Latest update</span>
+            <span className="ann-time">{timeAgo(announcements[0].postedAt)}</span>
+          </div>
+          <div className="ann-latest-title">{announcements[0].title}</div>
+          <div className="ann-latest-body">{announcements[0].body}</div>
+        </button>
+      )}
+
+      <div className="card filled">
+        <p className="eyebrow">The route</p>
+        <InteractiveMap now={now} onJump={onJump} />
+      </div>
+
+      <button className="safety-link" onClick={() => openGuide('safety')}>
+        <svg className="sl-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+          <path d="M12 8v5M9.5 10.5h5" />
+        </svg>
+        <span className="sl-text">
+          <span className="sl-t">Safety &amp; essentials</span>
+          <span className="sl-s">Contacts, emergency numbers, insurance</span>
+        </span>
+        <span className="sl-arrow">→</span>
+      </button>
+
+      <p className="eyebrow section-head" style={{ marginBottom: '12px' }}>Before we go</p>
+      <div className="grid2">
+        <button className="qlink" onClick={() => go('itinerary')}>
+          <span className="ql-i">◷</span>
+          <div className="ql-t">Itinerary</div>
+          <div className="ql-s">Day by day</div>
+        </button>
+        <button className="qlink" onClick={() => go('directory')}>
+          <span className="ql-i">◎</span>
+          <div className="ql-t">Who's coming</div>
+          <div className="ql-s">Bios & your details</div>
+        </button>
+        <button className="qlink" onClick={() => openGuide('hub')}>
+          <span className="ql-i">❧</span>
+          <div className="ql-t">Field guide</div>
+          <div className="ql-s">Packing, visas, safety</div>
+        </button>
+        <button className="qlink" onClick={() => go('directory')}>
+          <span className="ql-i">✦</span>
+          <div className="ql-t">My bio</div>
+          <div className="ql-s">Add your details</div>
+        </button>
+      </div>
+
+      <button className="feature" onClick={() => openShare('bone')}>
+        <span className="feature-eye">Shareables</span>
+        <span className="feature-t">Create a story</span>
+        <span className="feature-s">Branded REWILD overlays for Instagram — a countdown, a live day tracker, or your own photo.</span>
+        <span className="feature-cta">Open the studio →</span>
+      </button>
+    </div>
+  );
+}
+
+function Itinerary({ now, preview, setPreview, jumpTo, onConsumed }: { now: Date; preview: boolean; setPreview: (b: boolean) => void; jumpTo: number | null; onConsumed: () => void }) {
+  useEffect(() => {
+    if (jumpTo != null) {
+      requestAnimationFrame(() => {
+        document.getElementById(`day-${jumpTo}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      onConsumed();
+    }
+  }, [jumpTo, onConsumed]);
+  return (
+    <div className="view">
+      <div className="section-head">
+        <p className="eyebrow">Ten nights · three countries</p>
+        <h2>Itinerary</h2>
+      </div>
+
+      <div className="preview-bar">
+        <div>
+          <div className="pb-t">Host preview</div>
+          <div className="pb-d">See locked days as guests will once they unlock. Guests don't see this.</div>
+        </div>
+        <button className={`toggle${preview ? ' on' : ''}`} onClick={() => setPreview(!preview)}>
+          {preview ? 'On' : 'Off'}
+        </button>
+      </div>
+
+      {trip.days.map((d) => (
+        <DayCard key={d.dayNumber} day={d} now={now} preview={preview} />
+      ))}
+    </div>
+  );
+}
+
+// ── app shell ─────────────────────────────────────────────────
+export default function App() {
+  const [view, setView] = useState<View>('home');
+  const [preview, setPreview] = useState(false);
+  const [jumpTo, setJumpTo] = useState<number | null>(null);
+  // Host preview: visit "?day=N" to see the app as it looks on trip day N.
+  const now = useMemo(() => {
+    const sim = new URLSearchParams(window.location.search).get('day');
+    if (sim === 'done') {
+      const e = new Date(`${trip.endDate}T10:00:00+02:00`);
+      return new Date(e.getTime() + 3 * 86400000);
+    }
+    if (sim) {
+      const n = Math.max(1, Math.min(trip.days.length, parseInt(sim, 10) || 1));
+      return new Date(`${trip.days[n - 1].date}T10:00:00+02:00`);
+    }
+    return new Date();
+  }, []);
+
+  const onJump = (day: number) => {
+    setView('itinerary');
+    setJumpTo(day);
+  };
+
+  // Host mode: visit "?host=1" to post updates (later: real host login).
+  const isHost = new URLSearchParams(window.location.search).get('host') === '1';
+
+  const [shareInitial, setShareInitial] = useState<Template>('bone');
+  const openShare = (tpl: Template = 'bone') => {
+    setShareInitial(tpl);
+    setView('share');
+  };
+
+  const [guideInitial, setGuideInitial] = useState<Page>('hub');
+  const openGuide = (page: Page = 'hub') => {
+    setGuideInitial(page);
+    setView('guide');
+  };
+
+  const navItems: { v: View; label: string; d: string }[] = [
+    { v: 'home', label: 'Home', d: Ico.home },
+    { v: 'itinerary', label: 'Days', d: Ico.itinerary },
+    { v: 'directory', label: 'People', d: Ico.directory },
+    { v: 'guide', label: 'Guide', d: Ico.guide },
+    { v: 'updates', label: 'Updates', d: Ico.updates },
+  ];
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <img className="logo" src={`${import.meta.env.BASE_URL}images/rewild-logo-dark.png`} alt="REWILD" />
+        <div className="sub">Southern Africa · March 2027</div>
+      </header>
+
+      {view === 'home' && <Home now={now} go={setView} onJump={onJump} openShare={openShare} openGuide={openGuide} />}
+      {view === 'itinerary' && (
+        <Itinerary now={now} preview={preview} setPreview={setPreview} jumpTo={jumpTo} onConsumed={() => setJumpTo(null)} />
+      )}
+      {view === 'directory' && <Directory />}
+      {view === 'guide' && <Guide initial={guideInitial} />}
+      {view === 'updates' && <Updates isHost={isHost} />}
+      {view === 'share' && <Share now={now} initial={shareInitial} />}
+
+      <nav className="nav">
+        {navItems.map((n) => (
+          <button key={n.v} className={view === n.v ? 'on' : ''} onClick={() => { if (n.v === 'guide') setGuideInitial('hub'); setView(n.v); }}>
+            <NavIcon d={n.d} />
+            <span className="lab">{n.label}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}

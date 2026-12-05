@@ -1,0 +1,98 @@
+// ─────────────────────────────────────────────────────────────────────────
+// Data API. One set of functions the UI calls; two adapters underneath:
+//   • Supabase (shared, live) when VITE_SUPABASE_* env vars are set
+//   • Local fallback (per-device, localStorage) otherwise — so the app runs
+//     and demos today without any backend.
+// ─────────────────────────────────────────────────────────────────────────
+import { supabase, isSupabaseConfigured } from './supabaseClient';
+import { announcements as seedAnnouncements, type Announcement } from '../announcements';
+import { EMPTY_BIO, type BioForm } from './types';
+
+export { isSupabaseConfigured };
+
+const LS_ANN = 'rewild-ann-local';
+const LS_BIO = 'rewild-bio';
+
+// ── Announcements ─────────────────────────────────────────────
+type AnnRow = { id: string; title: string; body: string; kind: Announcement['kind']; posted_at: string };
+const rowToAnnouncement = (r: AnnRow): Announcement => ({
+  id: r.id, title: r.title, body: r.body, kind: r.kind, postedAt: r.posted_at,
+});
+
+function readLocalAnn(): Announcement[] {
+  try { return JSON.parse(localStorage.getItem(LS_ANN) || '[]'); } catch { return []; }
+}
+
+export async function getAnnouncements(): Promise<Announcement[]> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from('announcements')
+      .select('*')
+      .order('posted_at', { ascending: false });
+    if (!error && data) return (data as AnnRow[]).map(rowToAnnouncement);
+  }
+  // Local: seed placeholders + anything the host added on this device, newest first.
+  return [...readLocalAnn(), ...seedAnnouncements].sort((a, b) => b.postedAt.localeCompare(a.postedAt));
+}
+
+export async function addAnnouncement(input: { title: string; body: string; kind: Announcement['kind'] }): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    await supabase.from('announcements').insert({ title: input.title, body: input.body, kind: input.kind });
+    return;
+  }
+  const local = readLocalAnn();
+  local.unshift({
+    id: `local-${Date.now()}`,
+    title: input.title,
+    body: input.body,
+    kind: input.kind,
+    postedAt: new Date().toISOString(),
+  });
+  try { localStorage.setItem(LS_ANN, JSON.stringify(local)); } catch { /* ignore */ }
+}
+
+// ── My bio ────────────────────────────────────────────────────
+export async function getMyBio(): Promise<BioForm> {
+  if (isSupabaseConfigured && supabase) {
+    const { data: auth } = await supabase.auth.getUser();
+    const user = auth?.user;
+    if (user) {
+      const [pub, priv] = await Promise.all([
+        supabase.from('profiles_public').select('*').eq('id', user.id).maybeSingle(),
+        supabase.from('profiles_private').select('*').eq('id', user.id).maybeSingle(),
+      ]);
+      const p = pub.data as Record<string, string> | null;
+      const q = priv.data as Record<string, string> | null;
+      return {
+        ...EMPTY_BIO,
+        name: p?.full_name ?? '', homeBase: p?.home_base ?? '', does: p?.does ?? '',
+        drew: p?.drew ?? '', funFact: p?.fun_fact ?? '',
+        arrival: q?.arrival ?? '', departure: q?.departure ?? '', dietary: q?.dietary ?? '',
+        medical: q?.medical ?? '', emergency: q?.emergency ?? '', insurance: q?.insurance ?? '',
+      };
+    }
+  }
+  try {
+    const raw = localStorage.getItem(LS_BIO);
+    if (raw) return { ...EMPTY_BIO, ...JSON.parse(raw) };
+  } catch { /* ignore */ }
+  return EMPTY_BIO;
+}
+
+export async function saveMyBio(bio: BioForm): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { data: auth } = await supabase.auth.getUser();
+    const user = auth?.user;
+    if (user) {
+      await supabase.from('profiles_public').upsert({
+        id: user.id, full_name: bio.name, home_base: bio.homeBase, does: bio.does, drew: bio.drew, fun_fact: bio.funFact,
+      });
+      await supabase.from('profiles_private').upsert({
+        id: user.id, arrival: bio.arrival, departure: bio.departure, dietary: bio.dietary,
+        medical: bio.medical, emergency: bio.emergency, insurance: bio.insurance,
+      });
+      return;
+    }
+  }
+  try { localStorage.setItem(LS_BIO, JSON.stringify(bio)); } catch { /* ignore */ }
+}
