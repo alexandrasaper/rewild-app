@@ -1,9 +1,9 @@
 // REWILD companion — service worker.
-// NETWORK-FIRST for everything same-origin: when there's signal, the app is
-// always the latest version; the cache is only a fallback for when you're
-// offline (the Delta). Paths are relative so this works under the GitHub Pages
-// sub-path. Bump CACHE on changes to retire old caches.
-const CACHE = 'rewild-v3';
+// The PAGE (index.html) is fetched with caching fully bypassed, so the app is
+// always the latest version when online; it references hashed asset files, which
+// are safe to cache. The cache is a fallback only for when you're offline.
+// Bump CACHE on changes to retire old caches.
+const CACHE = 'rewild-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png'];
 
 self.addEventListener('install', (event) => {
@@ -24,22 +24,32 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  // Let cross-origin requests (fonts, Spotify, etc.) go straight to the network.
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin) return; // fonts, Spotify, etc. → straight to network
 
-  event.respondWith(
-    fetch(req)
-      .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-        return res;
-      })
-      .catch(() =>
-        caches.match(req).then((cached) => {
-          if (cached) return cached;
-          if (req.mode === 'navigate') return caches.match('./');
-          return undefined;
+  // The page/navigation: always bypass HTTP cache so updates land immediately.
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req, { cache: 'no-store' })
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put('./', copy)).catch(() => {});
+          return res;
         })
-      )
+        .catch(() => caches.match('./').then((r) => r || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Hashed assets: serve from cache for speed, otherwise fetch and cache.
+  event.respondWith(
+    caches.match(req).then(
+      (cached) =>
+        cached ||
+        fetch(req).then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+          return res;
+        })
+    )
   );
 });
