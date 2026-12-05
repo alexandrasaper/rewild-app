@@ -1,9 +1,9 @@
-// REWILD companion — simple, resilient offline cache.
-// Paths are RELATIVE so this works whether served at "/" or at a sub-path
-// like "/rewild-app/" (GitHub Pages). They resolve against the SW's scope.
-// Strategy: network-first for page navigations (so updates land when there IS
-// signal), cache-first for static assets (so the app opens instantly offline).
-const CACHE = 'rewild-v2';
+// REWILD companion — service worker.
+// NETWORK-FIRST for everything same-origin: when there's signal, the app is
+// always the latest version; the cache is only a fallback for when you're
+// offline (the Delta). Paths are relative so this works under the GitHub Pages
+// sub-path. Bump CACHE on changes to retire old caches.
+const CACHE = 'rewild-v3';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png'];
 
 self.addEventListener('install', (event) => {
@@ -24,34 +24,22 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  const home = new URL('./', self.registration.scope).toString();
+  // Let cross-origin requests (fonts, Spotify, etc.) go straight to the network.
+  if (url.origin !== self.location.origin) return;
 
-  // Page navigations: try the network first, fall back to the last cached page.
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(home, copy)).catch(() => {});
-          return res;
+  event.respondWith(
+    fetch(req)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+        return res;
+      })
+      .catch(() =>
+        caches.match(req).then((cached) => {
+          if (cached) return cached;
+          if (req.mode === 'navigate') return caches.match('./');
+          return undefined;
         })
-        .catch(() => caches.match(home).then((r) => r || caches.match('./index.html')))
-    );
-    return;
-  }
-
-  // Same-origin assets: serve from cache, update in the background.
-  if (url.origin === self.location.origin) {
-    event.respondWith(
-      caches.match(req).then(
-        (cached) =>
-          cached ||
-          fetch(req).then((res) => {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-            return res;
-          })
       )
-    );
-  }
+  );
 });
