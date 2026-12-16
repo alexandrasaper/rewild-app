@@ -37,7 +37,17 @@ export type TripDay = {
   detail?: DayDetail; // hidden until revealAt
 };
 
-export type Leg = { label: string; country: string; dayNumbers: number[] };
+export type Leg = {
+  label: string;
+  country: string;
+  dayNumbers: number[];
+  chapter: string; // I, II, III
+  nights: number;
+  dateLabel: string;
+  hook: string; // one evocative line
+  accent: string; // per-country accent color
+  tint: string; // soft background tint for the chapter header
+};
 
 export type Trip = {
   name: string;
@@ -58,9 +68,24 @@ export const trip: Trip = {
   endDate: '2027-04-05',
   timezoneLabel: 'CAT/SAST · UTC+2',
   legs: [
-    { label: 'Victoria Falls', country: 'Zimbabwe', dayNumbers: [1, 2, 3] },
-    { label: 'Okavango Delta', country: 'Botswana', dayNumbers: [4, 5, 6, 7] },
-    { label: 'Cape Town', country: 'South Africa', dayNumbers: [8, 9, 10, 11] },
+    {
+      label: 'Victoria Falls', country: 'Zimbabwe', dayNumbers: [1, 2, 3],
+      chapter: 'I', nights: 3, dateLabel: 'March 26–29',
+      hook: 'Mosi-oa-Tunya — The Smoke That Thunders.',
+      accent: '#A6714E', tint: '#ECE1D1',
+    },
+    {
+      label: 'Okavango Delta', country: 'Botswana', dayNumbers: [4, 5, 6, 7],
+      chapter: 'II', nights: 4, dateLabel: 'March 29–April 2',
+      hook: 'A flood that arrives once a year in the middle of a desert. Elephants wade. Lions swim.',
+      accent: '#5E7A6B', tint: '#E0E8E1',
+    },
+    {
+      label: 'Cape Town', country: 'South Africa', dayNumbers: [8, 9, 10, 11],
+      chapter: 'III', nights: 3, dateLabel: 'April 2–5',
+      hook: 'ǁHui !Gaeb — Where Clouds Gather. A city at the foot of one of the oldest mountains on Earth.',
+      accent: '#5B7891', tint: '#DEE6EB',
+    },
   ],
   days: [
     {

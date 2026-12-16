@@ -71,6 +71,9 @@ cd dist && git add -A && git commit -m "Deploy" && git push origin gh-pages
 
 _Newest first. Each entry: the decision, then **Why**._
 
+### 2026-12-16 — Itinerary redesigned into per-country chapters with color coding
+Days are grouped under colored chapter headers — Victoria Falls (bronze), the Okavango Delta (green), Cape Town (blue) — each with its real one-line hook and dates/nights; day cards are lighter with a per-country color spine. **Why:** the old single stack was dense and hard to scan; Alexandra wanted clear country separation and a calm, distinctive feel. Chapter hooks and colors come from her design packet.
+
 ### 2026-12-16 — Real host login is a BLOCKER before Supabase goes live
 The announcements composer currently appears for anyone who adds `?host=1` to the URL. Before Supabase is connected, it must sit behind Alexandra's real login so only she can post announcements to everyone. **Why:** once announcements write to the shared database, a URL flag is not access control. Database-side RLS already restricts writes to accounts in the `hosts` table; the app must match that with real authentication, not a URL switch.
 
@@ -110,6 +113,7 @@ Brand/voice standard, applied throughout app copy and assets. **Why:** Alexandra
 - **Guides & experts** — real bios + website/Instagram (only Alexandra has these).
 - **Guest directory** — self-fill behind login once Supabase is connected; use the Tally list only to confirm the roster, never commit it.
 - **Restrict guest sign-in** to invited women only (guest side; the host-login blocker above covers the host side).
+- **Shareables studio — creative redesign** (next design task). Current templates work but the design and substance need rework.
 - **Push notifications** for announcements.
 - **Private repo (optional, later)** — only works alongside the live app on GitHub Pro (private repo + same URL) or by moving hosts (new URL, needs a sign-in). Currently public; no secrets/PII are committed. Optional custom domain later (e.g. app.rewild.thewayfaress.com).
 - **Guest photo album, in-app posting, DMs** — later / nice-to-have.

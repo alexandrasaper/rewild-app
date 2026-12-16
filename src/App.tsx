@@ -124,7 +124,7 @@ function InteractiveMap({ now, onJump }: { now: Date; onJump: (day: number) => v
 }
 
 // ── a single day ──────────────────────────────────────────────
-function DayCard({ day, now, preview }: { day: TripDay; now: Date; preview: boolean }) {
+function DayCard({ day, now, preview, accent }: { day: TripDay; now: Date; preview: boolean; accent: string }) {
   const dateLabel = new Date(`${day.date}T12:00:00+02:00`).toLocaleDateString('en-GB', {
     weekday: 'short',
     day: 'numeric',
@@ -138,15 +138,14 @@ function DayCard({ day, now, preview }: { day: TripDay; now: Date; preview: bool
     : '';
 
   return (
-    <div className="day" id={`day-${day.dayNumber}`}>
-      <div className="day-top">
-        <span className="day-no">Day {day.dayNumber}</span>
-        <span className="day-date">{dateLabel}</span>
+    <div className="day2" id={`day-${day.dayNumber}`} style={{ borderLeftColor: accent }}>
+      <div className="day2-top">
+        <span className="day2-no" style={{ color: accent }}>Day {day.dayNumber}</span>
+        <span className="day2-date">{dateLabel}</span>
       </div>
-      <div className="day-region">{day.region} · {day.country}</div>
-      <h3 className="h-card">{day.title}</h3>
-      <p className="day-overview">{day.overview}</p>
-      {day.stay && <div className="day-stay">Overnight · {day.stay}</div>}
+      <h3 className="day2-title">{day.title}</h3>
+      <p className="day2-over">{day.overview}</p>
+      {day.stay && <div className="day2-stay">Overnight · {day.stay}</div>}
 
       {detail && !revealed && (
         <div className="locked">
@@ -372,8 +371,19 @@ function Itinerary({ now, preview, setPreview, jumpTo, onConsumed }: { now: Date
         </button>
       </div>
 
-      {trip.days.map((d) => (
-        <DayCard key={d.dayNumber} day={d} now={now} preview={preview} />
+      {trip.legs.map((leg) => (
+        <section className="chapter-group" key={leg.label}>
+          <div className="chapter" style={{ background: leg.tint }}>
+            <div className="chapter-accent" style={{ background: leg.accent }} />
+            <p className="chapter-eyebrow" style={{ color: leg.accent }}>Chapter {leg.chapter} · {leg.country}</p>
+            <h2 className="chapter-title">{leg.label}</h2>
+            <div className="chapter-dates">{leg.dateLabel} · {leg.nights} nights</div>
+            <p className="chapter-hook">{leg.hook}</p>
+          </div>
+          {trip.days.filter((d) => leg.dayNumbers.includes(d.dayNumber)).map((d) => (
+            <DayCard key={d.dayNumber} day={d} now={now} preview={preview} accent={leg.accent} />
+          ))}
+        </section>
       ))}
     </div>
   );
