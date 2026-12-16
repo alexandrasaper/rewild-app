@@ -71,6 +71,9 @@ cd dist && git add -A && git commit -m "Deploy" && git push origin gh-pages
 
 _Newest first. Each entry: the decision, then **Why**._
 
+### 2026-12-16 — Emblem crest on Home + Option B chapter colors
+Added Alexandra's main engraved emblem (bee-eater, bee, protea, elephant, cheetah) as a dark crest cover at the top of Home; applied higher-contrast Option B country colors (Victoria Falls bronze `#A6714E`, Okavango Delta leaf-green `#6F8F52`, Cape Town deep blue `#3F6690`). **Why:** make the app feel crafted and on-brand with her real art, and keep the three countries clearly distinct. Emblem meanings: elephant = conservation, cheetah = courage, bee = community, protea = resilience, bee-eater = intuition. Emblem files in `public/images/emblems/` (main + staged per-country sub-emblems), from Alexandra's originals.
+
 ### 2026-12-16 — Itinerary redesigned into per-country chapters with color coding
 Days are grouped under colored chapter headers — Victoria Falls (bronze), the Okavango Delta (green), Cape Town (blue) — each with its real one-line hook and dates/nights; day cards are lighter with a per-country color spine. **Why:** the old single stack was dense and hard to scan; Alexandra wanted clear country separation and a calm, distinctive feel. Chapter hooks and colors come from her design packet.
 
@@ -113,7 +116,9 @@ Brand/voice standard, applied throughout app copy and assets. **Why:** Alexandra
 - **Guides & experts** — real bios + website/Instagram (only Alexandra has these).
 - **Guest directory** — self-fill behind login once Supabase is connected; use the Tally list only to confirm the roster, never commit it.
 - **Restrict guest sign-in** to invited women only (guest side; the host-login blocker above covers the host side).
-- **Shareables studio — creative redesign** (next design task). Current templates work but the design and substance need rework.
+- **Per-country emblems on itinerary chapters** + an emblem "meanings" moment (the five creatures = five values); staged sub-emblems are in `public/images/emblems/`.
+- **Storybook / page-flip section** — bring her vintage flip-book spreads + engraving art into the app as a signature feature.
+- **Shareables studio — creative redesign** using the emblems + engraving art so everything is one system. Current templates work but design and substance need rework.
 - **Push notifications** for announcements.
 - **Private repo (optional, later)** — only works alongside the live app on GitHub Pro (private repo + same URL) or by moving hosts (new URL, needs a sign-in). Currently public; no secrets/PII are committed. Optional custom domain later (e.g. app.rewild.thewayfaress.com).
 - **Guest photo album, in-app posting, DMs** — later / nice-to-have.

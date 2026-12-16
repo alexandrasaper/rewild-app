@@ -256,6 +256,9 @@ function Home({ now, go, onJump, openShare, openGuide, onRefresh }: { now: Date;
   const status = tripStatus(now);
   return (
     <div className="view">
+      <div className="crest">
+        <img src={`${import.meta.env.BASE_URL}images/emblems/emblem-main.png`} alt="The REWILD emblem — bee-eater, bee, protea, elephant and cheetah" />
+      </div>
       <div className="hero">
         {status.phase === 'before' && (
           <>

@@ -140,6 +140,22 @@ h3 {
   background: var(--bone-2);
 }
 
+/* Emblem crest (home cover) ---------------------------- */
+.crest {
+  background: #141210;
+  border: 1px solid rgba(166, 123, 78, 0.4);
+  border-radius: 16px;
+  padding: 14px;
+  margin: 18px 0 16px;
+}
+
+.crest img {
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  display: block;
+}
+
 /* Countdown hero --------------------------------------- */
 .hero {
   text-align: center;
