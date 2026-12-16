@@ -451,6 +451,8 @@ export default function App() {
   const [refreshing, setRefreshing] = useState(false);
   const pullRef = useRef(0);
   const startY = useRef<number | null>(null);
+  const swipeX = useRef<number | null>(null);
+  const swipeY = useRef<number | null>(null);
   const THRESHOLD = 70;
 
   const doRefresh = async () => {
@@ -464,6 +466,8 @@ export default function App() {
 
   const onTouchStart = (e: React.TouchEvent) => {
     startY.current = window.scrollY <= 0 && !refreshing ? e.touches[0].clientY : null;
+    swipeX.current = e.touches[0].clientX;
+    swipeY.current = e.touches[0].clientY;
   };
   const onTouchMove = (e: React.TouchEvent) => {
     if (startY.current == null) return;
@@ -474,7 +478,20 @@ export default function App() {
       setPull(p);
     }
   };
-  const onTouchEnd = () => {
+  const onTouchEnd = (e: React.TouchEvent) => {
+    // Swipe right → go back to the previous screen (like iOS edge-swipe).
+    if (swipeX.current != null) {
+      const t = e.changedTouches[0];
+      const dx = t.clientX - swipeX.current;
+      const dy = Math.abs(t.clientY - (swipeY.current ?? t.clientY));
+      if (dx > 80 && dx > dy * 1.8 && backTo) {
+        setView(backTo);
+        setBackTo(null);
+      }
+    }
+    swipeX.current = null;
+    swipeY.current = null;
+
     if (startY.current != null && pullRef.current > THRESHOLD) doRefresh();
     else setPull(0);
     pullRef.current = 0;
