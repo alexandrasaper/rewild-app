@@ -10,7 +10,7 @@ This repo is the **REWILD companion app** for Alexandra Saper (The Wayfaress). T
 - **Never commit** passwords, API keys, tokens, `.env` files, or **guest personal data** (names, emails, flights, dietary, medical, emergency contacts, insurance, passports).
 - Secrets live only in a local `.env` (gitignored). `.env.example` holds placeholders only.
 - **Guest data never goes in the repo or the built site.** It lives behind login (Supabase, with row-level security) or in Tally. The live site is public — treat everything committed or deployed as world-readable.
-- Keep this repo **private**. (Note: free GitHub Pages serves only public repos — see `context/rewild-app.md` → "What's left" before changing visibility, so you don't take the live app offline.)
+- This repo is **public** (free GitHub Pages requires it to keep the app live). That is safe only because **no secrets or guest data are ever committed** — keep it that way. Do **not** change repo visibility to private without first resolving hosting (GitHub Pro, or a new host), or you will take the live app offline. See `context/rewild-app.md`.
 
 ## 2. Brand & voice
 - Always write **"The Okavango Delta"** in full — **never** "The Okavango."

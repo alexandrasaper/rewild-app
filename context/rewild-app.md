@@ -71,6 +71,9 @@ cd dist && git add -A && git commit -m "Deploy" && git push origin gh-pages
 
 _Newest first. Each entry: the decision, then **Why**._
 
+### 2026-12-16 — Repo stays public (free GitHub Pages needs a public repo)
+Tried making the repo private on request; it took the live site offline, because free GitHub only serves Pages from a public repo. Reverted to public to keep the app live at the same URL. **Why:** the repo holds no secrets or guest data (enforced by `.gitignore`), and the live website is public regardless; guest data is protected by the login layer, not repo visibility. To go private later without breaking the app: upgrade to GitHub Pro (private repo + same-URL Pages), or move hosting (new URL).
+
 ### 2026-12-16 — This repo is the single source of truth; keep it documented
 `context/rewild-app.md` + `AGENTS.md` added. **Why:** multiple AI agents (incl. Alexandra's Grok bots) work in this repo and need one authoritative, current reference. Update this file and commit on every app change.
 
@@ -104,5 +107,5 @@ Brand/voice standard, applied throughout app copy and assets. **Why:** Alexandra
 - **Guest directory** — self-fill behind login once Supabase is connected; use the Tally list only to confirm the roster, never commit it.
 - **Restrict sign-in** to invited guests; replace the `?host=1` preview switch with a real host login.
 - **Push notifications** for announcements.
-- **Repo visibility / hosting** — resolve private-repo vs free GitHub Pages (see AGENTS.md); optional custom domain (e.g. app.rewild.thewayfaress.com).
+- **Private repo (optional, later)** — only works alongside the live app on GitHub Pro (private repo + same URL) or by moving hosts (new URL, needs a sign-in). Currently public; no secrets/PII are committed. Optional custom domain later (e.g. app.rewild.thewayfaress.com).
 - **Guest photo album, in-app posting, DMs** — later / nice-to-have.
