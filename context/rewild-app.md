@@ -1,0 +1,108 @@
+# REWILD App — Source of Truth
+
+_Single source of truth for the REWILD companion app. Keep this current: update it and commit on every change to the app (see [AGENTS.md](../AGENTS.md))._
+
+**Last updated:** 2026-12-16
+
+---
+
+## What it is
+
+A guest-facing companion app for **REWILD** — Alexandra Saper's women-only expedition through Southern Africa, **March 26 – April 5, 2027** (11 days / 10 nights), across **Zimbabwe (Victoria Falls) → Botswana (the Okavango Delta) → South Africa (Cape Town)**, ~24–30 women, by application.
+
+It's the *front-of-house* layer for guests — before and during the trip. (Distinct from the internal trip-ops admin tool, which is a separate project.)
+
+- **Live:** https://alexandrasaper.github.io/rewild-app/
+- **Repo:** https://github.com/alexandrasaper/rewild-app
+- **Install:** it's an installable PWA — open the link, then "Add to Home Screen" (behaves like a native app, works offline).
+
+---
+
+## Features
+
+- **Home** — context-aware: pre-trip countdown → "Today at a glance" during the trip → post-trip "Rewilded" recap (by-the-numbers). Shows latest update, the route map, quick links, a Safety shortcut, and the Shareables studio. Footer shows an "Updated [date]" build stamp (tap to refresh) and the app supports **pull-to-refresh**.
+- **Itinerary** — the real day-by-day plan. Each day's overview is always visible; the detailed hour-by-hour **unlocks the evening before** (clock-gated against the phone's own clock, so it works offline). Host preview via `?day=N` / `?day=done`.
+- **Interactive map** — the illustrated REWILD expedition map with a live "you are here" marker that advances by trip day; each stop is tappable → jumps to that leg of the itinerary.
+- **People** — guest directory (placeholder until Supabase), guides & experts (with website + Instagram), and a **My bio** form with a public section (shared) + a private, host-only section (arrival/departure flights, dietary, medical, emergency contact, insurance).
+- **Field Guide** — A letter from Alexandra, Packing list (checkable), Visas & borders (per-passport table), Health (malaria/yellow fever/vaccines/fitness/bush safety/first aid), Contacts & emergencies (tappable), Read · Watch · Listen (books, films, short reads, talks, Spotify).
+- **Updates** — announcements feed + a host composer (host mode via `?host=1`).
+- **Shareables studio** — branded Instagram-story graphics generated on-device: Classic, On-your-photo, Statement, Recap. Downloads a 1080×1920 PNG.
+
+---
+
+## Tech setup
+
+- **Stack:** React 19 + TypeScript + Vite 8. Installable **PWA** (manifest + service worker). No framework beyond React; tiny in-app view switching (no router).
+- **Brand:** bone & bronze palette, Cormorant Garamond + Inter. Tokens live in `src/index.css`. Logo and illustrated map are the real assets from rewild.thewayfaress.com (`public/images/`).
+- **Base path:** built for a GitHub Pages sub-path — `vite.config.ts` sets `base: '/rewild-app/'`; all asset/SW/manifest paths use `import.meta.env.BASE_URL`.
+- **Data layer:** `src/lib/api.ts` with two adapters — a local fallback (localStorage, works with no backend) and a **Supabase** adapter (used when `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` are set in `.env`). Schema + row-level security in `supabase/schema.sql`; setup steps in `SETUP.md`.
+- **Content** lives in editable data files: `src/trip.ts` (itinerary), `src/guide.ts` (packing/visas/health/safety/library/letter), `src/people.ts`, `src/announcements.ts`.
+- **Service worker** (`public/sw.js`): network-first for the page (always fresh online), cache only as an offline fallback; auto-updates and the app reloads itself when a new version is live.
+
+---
+
+## How to run
+
+```bash
+npm install
+npm run dev
+```
+Opens on http://localhost:5173/ (dev base is `/`).
+
+**Build:**
+```bash
+npm run build
+```
+Outputs to `dist/`.
+
+**Deploy** (GitHub Pages, served from the `gh-pages` branch):
+```bash
+npm run build
+touch dist/.nojekyll
+cd dist && git add -A && git commit -m "Deploy" && git push origin gh-pages
+```
+- `dist/` has its own git repo whose `origin` is this repo's `gh-pages` branch — that's intentional (keeps built output off `main`).
+- Pushing to GitHub triggers Claude Code's safety prompt; it needs Alexandra's approval. Use a normal (fast-forward) push, not `--force`.
+- **Always verify after deploy:** the live site should serve the new build within ~30s; confirm the "Updated [date]" stamp at the bottom of Home.
+
+---
+
+## Decisions log
+
+_Newest first. Each entry: the decision, then **Why**._
+
+### 2026-12-16 — This repo is the single source of truth; keep it documented
+`context/rewild-app.md` + `AGENTS.md` added. **Why:** multiple AI agents (incl. Alexandra's Grok bots) work in this repo and need one authoritative, current reference. Update this file and commit on every app change.
+
+### 2026-12-05 — Fix stale installs: network-first SW + pull-to-refresh + build stamp
+Service worker rewritten to network-first (page fetched with HTTP cache bypassed); app auto-reloads on new version; added pull-to-refresh and a tappable "Updated [date]" stamp. **Why:** the original cache-first worker left installed phones stuck on old versions.
+
+### 2026-12-05 — Load real content from Alexandra's trip packet
+Packing, visas, health, contacts/emergency numbers, Read·Watch·Listen, and the welcome letter pulled from her designed packet; real host bio from the site. **Why:** replace placeholders with her reviewed, authoritative content.
+
+### 2026-12-05 — Deploy as an installable PWA on GitHub Pages at `/rewild-app/`
+Not an App Store app. **Why:** one build for iPhone + Android, no store review, instant updates (critical for night-before itinerary + announcements), free hosting. Sub-path base handled via `BASE_URL`.
+
+### 2026-12-05 — Nightly itineraries pre-loaded + clock-gated
+Every day is bundled; detail reveals the evening before via the device clock, works offline. **Why:** guests will be off-grid in the Delta; can't rely on nightly wifi/push.
+
+### 2026-12-05 — Bios = public section + host-only private intake
+Private fields (flights, dietary, medical, emergency contact, insurance) are visible only to the host and feed the ops workflow. **Why:** merge "help guests connect" with "gather what the host needs," while protecting sensitive data via row-level security once Supabase is live.
+
+### 2026-12-05 — Guest data stays out of the repo and the public bundle
+Applicant list lives in Tally; real guest profiles will be self-filled behind Supabase auth. **Why:** the site is public; personal data must never be published or committed.
+
+### 2026-12-05 — Always "The Okavango Delta," never "The Okavango"
+Brand/voice standard, applied throughout app copy and assets. **Why:** Alexandra's firm naming rule.
+
+---
+
+## What's left to do
+
+- **Connect Supabase** — create the project, run `supabase/schema.sql`, add `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` to a local `.env` (gitignored). Turns bios + announcements live and shared. (See `SETUP.md`.)
+- **Guides & experts** — real bios + website/Instagram (only Alexandra has these).
+- **Guest directory** — self-fill behind login once Supabase is connected; use the Tally list only to confirm the roster, never commit it.
+- **Restrict sign-in** to invited guests; replace the `?host=1` preview switch with a real host login.
+- **Push notifications** for announcements.
+- **Repo visibility / hosting** — resolve private-repo vs free GitHub Pages (see AGENTS.md); optional custom domain (e.g. app.rewild.thewayfaress.com).
+- **Guest photo album, in-app posting, DMs** — later / nice-to-have.

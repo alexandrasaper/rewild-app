@@ -23,5 +23,17 @@ dist-ssr
 *.sln
 *.sw?
 
-# local env
+# Secrets & private data — never commit (see AGENTS.md)
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets/
+# Guest / applicant personal data
+guest-data/
+**/guest-data/
+passports/
+**/passports/
+*.guests.json
