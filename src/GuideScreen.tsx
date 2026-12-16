@@ -1,23 +1,22 @@
 import { useState } from 'react';
-import { packing, countries, visaNote, safety, library } from './guide';
+import {
+  packing, packingNotes,
+  passportRules, visaPlan, visaTable, visaLinks, visaNote,
+  health, healthDisclaimer,
+  safety, library, letter,
+} from './guide';
 
-export type Page = 'hub' | 'packing' | 'visas' | 'safety' | 'library';
+export type Page = 'hub' | 'packing' | 'visas' | 'health' | 'safety' | 'library' | 'letter';
 
-// Turn a contact value into a tel: number if it actually contains digits.
-function telHref(value: string): string | null {
-  const cleaned = value.replace(/[^\d+]/g, '');
-  return cleaned.replace(/\D/g, '').length >= 6 ? cleaned : null;
-}
-
-function BackBar({ onBack, title }: { onBack: () => void; title: string }) {
+function BackBar({ onBack }: { onBack: () => void }) {
   return (
     <button className="backbar" onClick={onBack}>
-      <span className="back-arrow">←</span> {title}
+      <span className="back-arrow">←</span> Field guide
     </button>
   );
 }
 
-// ── packing (checkable, saved per device) ─────────────────────
+// ── Packing (checkable, saved per device) ─────────────────────
 function Packing() {
   const [checked, setChecked] = useState<Record<string, boolean>>(() => {
     try { return JSON.parse(localStorage.getItem('rewild-packing') || '{}'); } catch { return {}; }
@@ -43,51 +42,91 @@ function Packing() {
           })}
         </div>
       ))}
-    </>
-  );
-}
-
-function Visas() {
-  return (
-    <>
-      <div className="notice">{visaNote}</div>
-      {countries.map((c) => (
-        <div className="card" key={c.country}>
-          <h3 className="h-card">{c.country}</h3>
-          <div className="kv"><div className="k">Visa</div><div className="v">{c.visa}</div></div>
-          <div className="kv"><div className="k">Health</div><div className="v">{c.health}</div></div>
-          <div className="info-row">
-            <div><div className="k">Currency</div><div className="v">{c.currency}</div></div>
-            <div><div className="k">Plug</div><div className="v">{c.plug}</div></div>
-          </div>
+      {packingNotes.map((n) => (
+        <div className="card filled" key={n.title}>
+          <p className="eyebrow">{n.title}</p>
+          <p className="ann-body">{n.body}</p>
         </div>
       ))}
     </>
   );
 }
 
+// ── Visas & borders ───────────────────────────────────────────
+function Visas() {
+  return (
+    <>
+      <div className="card">
+        <p className="eyebrow">Your passport</p>
+        {passportRules.map((r, i) => (
+          <div className="bullet" key={i}><span className="b-dot">—</span><span>{r}</span></div>
+        ))}
+      </div>
+
+      {visaPlan.map((c) => (
+        <div className="card filled" key={c.title}>
+          <h3 className="h-card">{c.title}</h3>
+          <p className="ann-body">{c.body}</p>
+        </div>
+      ))}
+
+      <div className="section-head"><p className="eyebrow">What applies to your passport</p></div>
+      {visaTable.map((row) => (
+        <div className="card" key={row.passport}>
+          <div className="person-name" style={{ fontSize: '19px' }}>{row.passport}</div>
+          <div className="kv"><div className="k">Zimbabwe</div><div className="v">{row.zimbabwe}</div></div>
+          <div className="kv"><div className="k">Botswana</div><div className="v">{row.botswana}</div></div>
+          <div className="kv"><div className="k">South Africa</div><div className="v">{row.southAfrica}</div></div>
+        </div>
+      ))}
+
+      <div className="card">
+        <p className="eyebrow">Official links</p>
+        {visaLinks.map((l, i) => (
+          <div className="bullet" key={i}><span className="b-dot">—</span><span>{l}</span></div>
+        ))}
+      </div>
+
+      <div className="notice">{visaNote}</div>
+    </>
+  );
+}
+
+// ── Health ────────────────────────────────────────────────────
+function Health() {
+  return (
+    <>
+      {health.map((s) => (
+        <div className="card" key={s.heading}>
+          <p className="eyebrow">{s.heading}</p>
+          {s.body && <p className="ann-body">{s.body}</p>}
+          {s.items && s.items.map((it, i) => (
+            <div className="bullet" key={i}><span className="b-dot">—</span><span>{it}</span></div>
+          ))}
+        </div>
+      ))}
+      <div className="notice">{healthDisclaimer}</div>
+    </>
+  );
+}
+
+// ── Safety & contacts ─────────────────────────────────────────
 function Safety() {
   return (
     <>
-      <p className="sample-note">Save these in your phone before you travel — in the Delta there's little signal.</p>
       <div className="card filled">
-        <p className="eyebrow">Your people</p>
-        {safety.hostContacts.map((c) => {
-          const tel = telHref(c.value);
-          return (
-            <div className="contact" key={c.label}>
-              <span className="c-label">{c.label}</span>
-              {tel ? (
-                <a className="c-val c-call" href={`tel:${tel}`}>{c.value}</a>
-              ) : (
-                <span className="c-val">{c.value}</span>
-              )}
-            </div>
-          );
-        })}
+        <p className="eyebrow">Reach me</p>
+        {safety.reach.map((c) => (
+          <div className="contact" key={c.label}>
+            <span className="c-label">{c.label}</span>
+            {c.href ? <a className="c-val c-call" href={c.href}>{c.value}</a> : <span className="c-val">{c.value}</span>}
+          </div>
+        ))}
       </div>
+
       <div className="card">
-        <p className="eyebrow">Emergency numbers</p>
+        <p className="eyebrow">In an emergency</p>
+        <p className="ann-body" style={{ marginBottom: '10px' }}>{safety.emergencyIntro}</p>
         {safety.emergency.map((e) => (
           <div className="contact" key={e.country}>
             <span className="c-label">{e.country}</span>
@@ -95,26 +134,38 @@ function Safety() {
           </div>
         ))}
       </div>
-      <div className="notice">{safety.insuranceNote}</div>
+
+      <div className="card">
+        <p className="eyebrow">Before you fly</p>
+        {safety.notes.map((n, i) => (
+          <div className="bullet" key={i}><span className="b-dot">—</span><span>{n}</span></div>
+        ))}
+      </div>
     </>
   );
 }
 
+// ── Read · Watch · Listen ─────────────────────────────────────
 function Library() {
   const kinds: Array<'Read' | 'Watch' | 'Listen'> = ['Read', 'Watch', 'Listen'];
   return (
     <>
+      <p className="sample-note">All optional — for anyone who wants a deeper look at the places, people, and history before we go.</p>
       {kinds.map((kind) => (
         <div className="card" key={kind}>
           <p className="eyebrow">{kind}</p>
-          {library.filter((l) => l.kind === kind).map((l) => (
-            <a className="lib-item" key={l.title} href={l.link} target="_blank" rel="noreferrer">
-              <div>
-                <div className="lib-title">{l.title}</div>
-                <div className="lib-by">{l.by}</div>
+          {library.filter((l) => l.kind === kind).map((l, i) => (
+            <div className="lib-item2" key={i}>
+              <div className="lib-head">
+                {l.link ? (
+                  <a className="lib-title" href={l.link} target="_blank" rel="noreferrer">{l.title} ↗</a>
+                ) : (
+                  <span className="lib-title">{l.title}</span>
+                )}
               </div>
-              <span className="lib-arrow">↗</span>
-            </a>
+              <div className="lib-by">{l.by}</div>
+              {l.note && <div className="lib-note">{l.note}</div>}
+            </div>
           ))}
         </div>
       ))}
@@ -122,14 +173,30 @@ function Library() {
   );
 }
 
+// ── Letter ────────────────────────────────────────────────────
+function Letter() {
+  return (
+    <div className="letter">
+      {letter.paragraphs.map((p, i) => (
+        <p className="letter-p" key={i}>{p}</p>
+      ))}
+      <div className="letter-sign">{letter.signoff}</div>
+      <div className="letter-sub">{letter.signoffSub}</div>
+    </div>
+  );
+}
+
+// ── Guide shell ───────────────────────────────────────────────
 export default function Guide({ initial = 'hub' }: { initial?: Page }) {
   const [page, setPage] = useState<Page>(initial);
 
   if (page === 'hub') {
     const cards: { p: Page; icon: string; title: string; sub: string }[] = [
+      { p: 'letter', icon: '✎', title: 'A letter before we go', sub: 'From Alexandra' },
       { p: 'packing', icon: '✶', title: 'Packing list', sub: 'Checkable, by category' },
-      { p: 'visas', icon: '❂', title: 'Visas & vaccines', sub: 'By country' },
-      { p: 'safety', icon: '✚', title: 'Safety & essentials', sub: 'Contacts & numbers' },
+      { p: 'visas', icon: '❂', title: 'Visas & borders', sub: 'By passport' },
+      { p: 'health', icon: '✚', title: 'Health', sub: 'Malaria, vaccines, safety' },
+      { p: 'safety', icon: '☏', title: 'Contacts & emergencies', sub: 'Who to call' },
       { p: 'library', icon: '❧', title: 'Read · Watch · Listen', sub: 'Get in the headspace' },
     ];
     return (
@@ -152,16 +219,19 @@ export default function Guide({ initial = 'hub' }: { initial?: Page }) {
   }
 
   const titles: Record<Page, string> = {
-    hub: '', packing: 'Packing list', visas: 'Visas & vaccines', safety: 'Safety & essentials', library: 'Read · Watch · Listen',
+    hub: '', packing: 'Packing list', visas: 'Visas & borders', health: 'Health',
+    safety: 'Contacts & emergencies', library: 'Read · Watch · Listen', letter: 'A letter before we go',
   };
   return (
     <div className="view">
-      <BackBar onBack={() => setPage('hub')} title="Field guide" />
+      <BackBar onBack={() => setPage('hub')} />
       <div className="section-head"><h2>{titles[page]}</h2></div>
       {page === 'packing' && <Packing />}
       {page === 'visas' && <Visas />}
+      {page === 'health' && <Health />}
       {page === 'safety' && <Safety />}
       {page === 'library' && <Library />}
+      {page === 'letter' && <Letter />}
     </div>
   );
 }

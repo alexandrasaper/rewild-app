@@ -40,10 +40,10 @@ export const experts: Expert[] = [
   {
     id: 'e1',
     name: 'Alexandra Saper',
-    role: 'Host & trip director',
-    bio: 'Founder of The Wayfaress. Leads REWILD end to end — the vision, the rhythm, and the circle.',
+    role: 'Host & curator',
+    bio: 'Founder of The Wayfaress and curator of REWILD Women’s Expeditions. A former Washington, D.C. attorney who left the law for a one-way flight to Bali — and, over eight years and 74 countries, became a travel storyteller. For the past four years she has organized and led group expeditions across Africa, the Middle East, and Central Asia. She lives between Bali and Cape Town.',
     website: 'https://rewild.thewayfaress.com',
-    instagram: 'placeholder_handle',
+    instagram: 'thewayfaress',
   },
   {
     id: 'e2',

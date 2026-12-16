@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { trip, type TripDay } from './trip';
 import { announcements, timeAgo } from './announcements';
 import { computeRecap } from './recap';
@@ -6,6 +6,9 @@ import Directory from './DirectoryScreen';
 import Guide, { type Page } from './GuideScreen';
 import Updates from './UpdatesScreen';
 import Share, { type Template } from './ShareScreen';
+
+// Injected at build time (see vite.config.ts) so the app shows when it last updated.
+declare const __BUILD_ID__: string;
 
 type View = 'home' | 'itinerary' | 'directory' | 'guide' | 'updates' | 'share';
 
@@ -250,7 +253,7 @@ function TodayCard({ now, onJump }: { now: Date; onJump: (day: number) => void }
 }
 
 // ── views ─────────────────────────────────────────────────────
-function Home({ now, go, onJump, openShare, openGuide }: { now: Date; go: (v: View) => void; onJump: (day: number) => void; openShare: (tpl?: Template) => void; openGuide: (page?: Page) => void }) {
+function Home({ now, go, onJump, openShare, openGuide, onRefresh }: { now: Date; go: (v: View) => void; onJump: (day: number) => void; openShare: (tpl?: Template) => void; openGuide: (page?: Page) => void; onRefresh: () => void }) {
   const status = tripStatus(now);
   return (
     <div className="view">
@@ -337,6 +340,8 @@ function Home({ now, go, onJump, openShare, openGuide }: { now: Date; go: (v: Vi
         <span className="feature-s">Branded REWILD overlays for Instagram — a countdown, a live day tracker, or your own photo.</span>
         <span className="feature-cta">Open the studio →</span>
       </button>
+
+      <button className="build" onClick={onRefresh}>Updated {__BUILD_ID__} · tap to refresh</button>
     </div>
   );
 }
@@ -413,6 +418,41 @@ export default function App() {
     setView('guide');
   };
 
+  // Pull-to-refresh (standalone apps have none natively) + tap-to-refresh.
+  const [pull, setPull] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const pullRef = useRef(0);
+  const startY = useRef<number | null>(null);
+  const THRESHOLD = 70;
+
+  const doRefresh = async () => {
+    setRefreshing(true);
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      if (reg) await reg.update();
+    } catch { /* ignore */ }
+    window.location.reload();
+  };
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    startY.current = window.scrollY <= 0 && !refreshing ? e.touches[0].clientY : null;
+  };
+  const onTouchMove = (e: React.TouchEvent) => {
+    if (startY.current == null) return;
+    const dy = e.touches[0].clientY - startY.current;
+    if (dy > 0 && window.scrollY <= 0) {
+      const p = Math.min(dy * 0.5, 90);
+      pullRef.current = p;
+      setPull(p);
+    }
+  };
+  const onTouchEnd = () => {
+    if (startY.current != null && pullRef.current > THRESHOLD) doRefresh();
+    else setPull(0);
+    pullRef.current = 0;
+    startY.current = null;
+  };
+
   const navItems: { v: View; label: string; d: string }[] = [
     { v: 'home', label: 'Home', d: Ico.home },
     { v: 'itinerary', label: 'Days', d: Ico.itinerary },
@@ -422,13 +462,16 @@ export default function App() {
   ];
 
   return (
-    <div className="app">
+    <div className="app" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
+      <div className="ptr" style={{ height: refreshing ? 44 : pull }}>
+        <span>{refreshing ? 'Refreshing…' : pull > THRESHOLD ? 'Release to refresh' : 'Pull down to refresh'}</span>
+      </div>
       <header className="topbar">
         <img className="logo" src={`${import.meta.env.BASE_URL}images/rewild-logo-dark.png`} alt="REWILD" />
         <div className="sub">Southern Africa · March 2027</div>
       </header>
 
-      {view === 'home' && <Home now={now} go={setView} onJump={onJump} openShare={openShare} openGuide={openGuide} />}
+      {view === 'home' && <Home now={now} go={setView} onJump={onJump} openShare={openShare} openGuide={openGuide} onRefresh={doRefresh} />}
       {view === 'itinerary' && (
         <Itinerary now={now} preview={preview} setPreview={setPreview} jumpTo={jumpTo} onConsumed={() => setJumpTo(null)} />
       )}

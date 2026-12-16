@@ -675,6 +675,38 @@ h3 {
   cursor: default;
 }
 
+/* Pull-to-refresh indicator ---------------------------- */
+.ptr {
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: height 0.2s ease;
+}
+
+.ptr span {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bronze);
+}
+
+/* Build stamp / tap-to-refresh ------------------------- */
+.build {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  opacity: 0.75;
+  margin: 22px 0 4px;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
 /* Feature card (home) ---------------------------------- */
 .feature {
   display: block;
@@ -1322,4 +1354,69 @@ h3 {
 .lib-arrow {
   color: var(--bronze);
   flex: none;
+}
+
+/* Bullets (visas / health / safety) -------------------- */
+.bullet {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 6px 0;
+  font-size: 14.5px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+
+.b-dot {
+  color: var(--bronze);
+  flex: none;
+}
+
+/* Library items (with notes) --------------------------- */
+.lib-item2 {
+  padding: 11px 0;
+  border-bottom: 1px solid var(--bone-2);
+}
+
+.lib-item2:last-child {
+  border-bottom: none;
+}
+
+.lib-head a.lib-title {
+  text-decoration: none;
+}
+
+.lib-note {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.45;
+}
+
+/* Letter ----------------------------------------------- */
+.letter {
+  padding-bottom: 8px;
+}
+
+.letter-p {
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--ink-2);
+  margin: 0 0 14px;
+}
+
+.letter-sign {
+  font-family: var(--serif);
+  font-size: 42px;
+  color: var(--ink);
+  line-height: 1;
+  margin-top: 10px;
+}
+
+.letter-sub {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 15px;
+  color: var(--muted);
+  margin-top: 6px;
 }
