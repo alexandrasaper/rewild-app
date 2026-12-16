@@ -243,6 +243,9 @@ function TodayCard({ now, onJump }: { now: Date; onJump: (day: number) => void }
 // ── views ─────────────────────────────────────────────────────
 function Home({ now, go, onJump, openShare, openGuide, onRefresh }: { now: Date; go: (v: View) => void; onJump: (day: number) => void; openShare: (tpl?: Template) => void; openGuide: (page?: Page) => void; onRefresh: () => void }) {
   const status = tripStatus(now);
+  const fmt = (iso: string) =>
+    new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+  const dateline = `${fmt(trip.startDate)} – ${fmt(trip.endDate)} ${new Date(`${trip.endDate}T12:00:00`).getFullYear()}`;
   return (
     <div className="view">
       <div className="masthead">
@@ -251,8 +254,12 @@ function Home({ now, go, onJump, openShare, openGuide, onRefresh }: { now: Date;
       <div className="hero">
         {status.phase === 'before' && (
           <>
-            <div className="count-num">{status.days}</div>
-            <div className="count-label">Days until Southern Africa</div>
+            <p className="count-eyebrow">The countdown</p>
+            <div className="count-figure">
+              <span className="count-num">{status.days}</span>
+              <span className="count-unit">{status.days === 1 ? 'day' : 'days'}</span>
+            </div>
+            <p className="count-dateline">{dateline}</p>
           </>
         )}
         {status.phase === 'during' && (
