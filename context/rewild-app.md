@@ -71,6 +71,9 @@ cd dist && git add -A && git commit -m "Deploy" && git push origin gh-pages
 
 _Newest first. Each entry: the decision, then **Why**._
 
+### 2026-12-16 — Emblem redone as an ink engraving + home/itinerary polish
+Recolored the emblem — knocked out the black, made it transparent, tinted it ink — so it reads as an engraving on the bone background; used the WIDE emblem as a slim masthead banner at the top of Home (small, not a full-height block). Removed the repetitive per-day "unlocks the evening before" boxes → one small note at the top of the itinerary. Fixed the itinerary jump to land at the top of each country block (sticky-header offset). Replaced unclear home quick-link glyphs (◷◎❧✦) with clear line icons (Itinerary = calendar, Who's coming = group, Field guide = book, My bio = ID card). Route caption → "The adventure begins at Victoria Falls." **Why:** earlier emblem block buried the content and the black mismatched; the unlock boxes were redundant; the scroll overshot; the glyph icons weren't intuitive. Emblem assets are pulled from Notion via the connector's `get-file-content`, then recolored with ImageMagick (`emblem-banner-ink.png`).
+
 ### 2026-12-16 — Emblem crest on Home + Option B chapter colors
 Added Alexandra's main engraved emblem (bee-eater, bee, protea, elephant, cheetah) as a dark crest cover at the top of Home; applied higher-contrast Option B country colors (Victoria Falls bronze `#A6714E`, Okavango Delta leaf-green `#6F8F52`, Cape Town deep blue `#3F6690`). **Why:** make the app feel crafted and on-brand with her real art, and keep the three countries clearly distinct. Emblem meanings: elephant = conservation, cheetah = courage, bee = community, protea = resilience, bee-eater = intuition. Emblem files in `public/images/emblems/` (main + staged per-country sub-emblems), from Alexandra's originals.
 

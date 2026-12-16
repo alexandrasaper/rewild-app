@@ -42,7 +42,8 @@ const Ico = {
   directory: 'M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM21 20v-1a4 4 0 0 0-3-3.87M16 4.13A4 4 0 0 1 16 11.9',
   guide: 'M4 5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5ZM13 3v5h5',
   updates: 'M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0',
-  lock: 'M6 10V8a6 6 0 1 1 12 0v2M5 10h14v10H5V10Z',
+  idcard: 'M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v11A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5V6.5ZM9 11a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2ZM6.6 15.4c.25-1.3 1.3-2 2.4-2s2.15.7 2.4 2M14 9.5h3.2M14 12.3h3.2M14 15.1h2.2',
+  book: 'M12 6.5C10.5 5.5 8.2 5 6 5s-3.4.4-4 1v13c.6-.6 2-1 4-1s3.8.6 6 1.8c2.2-1.2 4-1.8 6-1.8s3.4.4 4 1V6c-.6-.6-2-1-4-1s-3.8.5-6 1.5ZM12 6.5V20',
 };
 
 function NavIcon({ d }: { d: string }) {
@@ -71,7 +72,7 @@ function InteractiveMap({ now, onJump }: { now: Date; onJump: (day: number) => v
   const preTrip = curr <= 0;
   const pulseIdx = preTrip ? 0 : activeLeg;
   const caption = preTrip
-    ? 'The journey begins at Victoria Falls'
+    ? 'The adventure begins at Victoria Falls.'
     : activeLeg >= 0
       ? `You're in ${trip.legs[activeLeg].label} · Day ${curr}`
       : 'Journey complete — rewilded';
@@ -133,9 +134,6 @@ function DayCard({ day, now, preview, accent }: { day: TripDay; now: Date; previ
   const detail = day.detail;
   const revealAt = detail ? new Date(detail.revealAt) : null;
   const revealed = detail ? preview || now >= revealAt! : false;
-  const revealLabel = revealAt
-    ? revealAt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
-    : '';
 
   return (
     <div className="day2" id={`day-${day.dayNumber}`} style={{ borderLeftColor: accent }}>
@@ -146,15 +144,6 @@ function DayCard({ day, now, preview, accent }: { day: TripDay; now: Date; previ
       <h3 className="day2-title">{day.title}</h3>
       <p className="day2-over">{day.overview}</p>
       {day.stay && <div className="day2-stay">Overnight · {day.stay}</div>}
-
-      {detail && !revealed && (
-        <div className="locked">
-          <svg className="lock-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-            <path d={Ico.lock} />
-          </svg>
-          <span>Tonight's full plan unlocks the evening of {revealLabel}.</span>
-        </div>
-      )}
 
       {detail && revealed && (
         <div className="reveal">
@@ -256,8 +245,8 @@ function Home({ now, go, onJump, openShare, openGuide, onRefresh }: { now: Date;
   const status = tripStatus(now);
   return (
     <div className="view">
-      <div className="crest">
-        <img src={`${import.meta.env.BASE_URL}images/emblems/emblem-main.png`} alt="The REWILD emblem — bee-eater, bee, protea, elephant and cheetah" />
+      <div className="masthead">
+        <img src={`${import.meta.env.BASE_URL}images/emblems/emblem-banner-ink.png`} alt="The REWILD emblem — bee-eater, bee, cheetah, elephant and protea" />
       </div>
       <div className="hero">
         {status.phase === 'before' && (
@@ -315,22 +304,22 @@ function Home({ now, go, onJump, openShare, openGuide, onRefresh }: { now: Date;
       <p className="eyebrow section-head" style={{ marginBottom: '12px' }}>Before we go</p>
       <div className="grid2">
         <button className="qlink" onClick={() => go('itinerary')}>
-          <span className="ql-i">◷</span>
+          <span className="ql-i"><NavIcon d={Ico.itinerary} /></span>
           <div className="ql-t">Itinerary</div>
           <div className="ql-s">Day by day</div>
         </button>
         <button className="qlink" onClick={() => go('directory')}>
-          <span className="ql-i">◎</span>
+          <span className="ql-i"><NavIcon d={Ico.directory} /></span>
           <div className="ql-t">Who's coming</div>
           <div className="ql-s">Bios & your details</div>
         </button>
         <button className="qlink" onClick={() => openGuide('hub')}>
-          <span className="ql-i">❧</span>
+          <span className="ql-i"><NavIcon d={Ico.book} /></span>
           <div className="ql-t">Field guide</div>
           <div className="ql-s">Packing, visas, safety</div>
         </button>
         <button className="qlink" onClick={() => go('directory')}>
-          <span className="ql-i">✦</span>
+          <span className="ql-i"><NavIcon d={Ico.idcard} /></span>
           <div className="ql-t">My bio</div>
           <div className="ql-s">Add your details</div>
         </button>
@@ -351,8 +340,10 @@ function Home({ now, go, onJump, openShare, openGuide, onRefresh }: { now: Date;
 function Itinerary({ now, preview, setPreview, jumpTo, onConsumed }: { now: Date; preview: boolean; setPreview: (b: boolean) => void; jumpTo: number | null; onConsumed: () => void }) {
   useEffect(() => {
     if (jumpTo != null) {
+      const legIndex = trip.legs.findIndex((l) => l.dayNumbers.includes(jumpTo));
+      const id = legIndex >= 0 ? `leg-${legIndex}` : `day-${jumpTo}`;
       requestAnimationFrame(() => {
-        document.getElementById(`day-${jumpTo}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
       onConsumed();
     }
@@ -374,8 +365,10 @@ function Itinerary({ now, preview, setPreview, jumpTo, onConsumed }: { now: Date
         </button>
       </div>
 
-      {trip.legs.map((leg) => (
-        <section className="chapter-group" key={leg.label}>
+      <p className="unlock-note">Each day’s full hour-by-hour unlocks the evening before — so check back the night before.</p>
+
+      {trip.legs.map((leg, i) => (
+        <section className="chapter-group" id={`leg-${i}`} key={leg.label}>
           <div className="chapter" style={{ background: leg.tint }}>
             <div className="chapter-accent" style={{ background: leg.accent }} />
             <p className="chapter-eyebrow" style={{ color: leg.accent }}>Chapter {leg.chapter} · {leg.country}</p>
