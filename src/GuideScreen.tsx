@@ -192,7 +192,7 @@ export default function Guide({ initial = 'hub' }: { initial?: Page }) {
 
   if (page === 'hub') {
     const cards: { p: Page; icon: string; title: string; sub: string }[] = [
-      { p: 'letter', icon: 'M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z M3.5 7.5l8.5 6 8.5-6', title: 'A letter before we go', sub: 'From Alexandra' },
+      { p: 'letter', icon: 'M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z M3.5 7.5l8.5 6 8.5-6', title: 'From Alexandra', sub: 'A letter before we go' },
       { p: 'packing', icon: 'M5 8h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z M9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2 M9.5 11v5 M14.5 11v5', title: 'Packing list', sub: 'Checkable, by category' },
       { p: 'visas', icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c2.6 2.7 2.6 15.3 0 18 M12 3c-2.6 2.7-2.6 15.3 0 18', title: 'Visas & borders', sub: 'By passport' },
       { p: 'health', icon: 'M12 20s-6.5-4.3-8.5-8A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8.5 5c-2 3.7-8.5 8-8.5 8z', title: 'Health', sub: 'Malaria, vaccines, safety' },

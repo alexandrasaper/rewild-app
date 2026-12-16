@@ -6,6 +6,7 @@ import Directory from './DirectoryScreen';
 import Guide, { type Page } from './GuideScreen';
 import Updates from './UpdatesScreen';
 import Share, { type Template } from './ShareScreen';
+import { getAnnouncements } from './lib/api';
 
 // Injected at build time (see vite.config.ts) so the app shows when it last updated.
 declare const __BUILD_ID__: string;
@@ -405,6 +406,28 @@ export default function App() {
   const [preview, setPreview] = useState(false);
   const [jumpTo, setJumpTo] = useState<number | null>(null);
   const [backTo, setBackTo] = useState<View | null>(null);
+
+  // Unread dot on the Updates bell: show it when the newest posted update is
+  // newer than the last time this device opened the Updates screen.
+  const [latestUpdateAt, setLatestUpdateAt] = useState(0);
+  const [seenUpdateAt, setSeenUpdateAt] = useState(() => Number(localStorage.getItem('rw-updates-seen') || 0));
+  useEffect(() => {
+    getAnnouncements().then((items) => {
+      const now = Date.now();
+      const latest = items.reduce(
+        (m, a) => { const t = new Date(a.postedAt).getTime(); return t <= now && t > m ? t : m; },
+        0,
+      );
+      setLatestUpdateAt(latest);
+    });
+  }, []);
+  const hasUnreadUpdates = latestUpdateAt > seenUpdateAt;
+  useEffect(() => {
+    if (view === 'updates' && latestUpdateAt > seenUpdateAt) {
+      localStorage.setItem('rw-updates-seen', String(latestUpdateAt));
+      setSeenUpdateAt(latestUpdateAt);
+    }
+  }, [view, latestUpdateAt, seenUpdateAt]);
   // Host preview: visit "?day=N" to see the app as it looks on trip day N.
   const now = useMemo(() => {
     const sim = new URLSearchParams(window.location.search).get('day');
@@ -533,7 +556,10 @@ export default function App() {
       <nav className="nav">
         {navItems.map((n) => (
           <button key={n.v} className={view === n.v ? 'on' : ''} onClick={() => { if (n.v === 'guide') setGuideInitial('hub'); setBackTo(null); setView(n.v); }}>
-            <NavIcon d={n.d} />
+            <span className="nav-ico">
+              <NavIcon d={n.d} />
+              {n.v === 'updates' && hasUnreadUpdates && <span className="nav-dot" aria-label="New updates" />}
+            </span>
             <span className="lab">{n.label}</span>
           </button>
         ))}
