@@ -192,12 +192,12 @@ export default function Guide({ initial = 'hub' }: { initial?: Page }) {
 
   if (page === 'hub') {
     const cards: { p: Page; icon: string; title: string; sub: string }[] = [
-      { p: 'letter', icon: '✎', title: 'A letter before we go', sub: 'From Alexandra' },
-      { p: 'packing', icon: '✶', title: 'Packing list', sub: 'Checkable, by category' },
-      { p: 'visas', icon: '❂', title: 'Visas & borders', sub: 'By passport' },
-      { p: 'health', icon: '✚', title: 'Health', sub: 'Malaria, vaccines, safety' },
-      { p: 'safety', icon: '☏', title: 'Contacts & emergencies', sub: 'Who to call' },
-      { p: 'library', icon: '❧', title: 'Read · Watch · Listen', sub: 'Get in the headspace' },
+      { p: 'letter', icon: 'M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z M3.5 7.5l8.5 6 8.5-6', title: 'A letter before we go', sub: 'From Alexandra' },
+      { p: 'packing', icon: 'M5 8h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z M9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2 M9.5 11v5 M14.5 11v5', title: 'Packing list', sub: 'Checkable, by category' },
+      { p: 'visas', icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c2.6 2.7 2.6 15.3 0 18 M12 3c-2.6 2.7-2.6 15.3 0 18', title: 'Visas & borders', sub: 'By passport' },
+      { p: 'health', icon: 'M12 20s-6.5-4.3-8.5-8A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8.5 5c-2 3.7-8.5 8-8.5 8z', title: 'Health', sub: 'Malaria, vaccines, safety' },
+      { p: 'safety', icon: 'M7 3l2.2.3a1 1 0 0 1 .8.7l.9 2.8a1 1 0 0 1-.3 1l-1.4 1.2a12 12 0 0 0 5 5l1.2-1.4a1 1 0 0 1 1-.3l2.8.9a1 1 0 0 1 .7.8L22 17a1 1 0 0 1-1 1.1A16 16 0 0 1 5.9 4 1 1 0 0 1 7 3z', title: 'Contacts & emergencies', sub: 'Who to call' },
+      { p: 'library', icon: 'M12 6.5C10.4 5.4 8.3 5 6 5c-1.6 0-3 .3-4 .8v13c1-.5 2.4-.8 4-.8 2.3 0 4.4.6 6 1.7 1.6-1.1 3.7-1.7 6-1.7 1.6 0 3 .3 4 .8V5.8c-1-.5-2.4-.8-4-.8-2.3 0-4.4.4-6 1.5z M12 6.5V20', title: 'Read · Watch · Listen', sub: 'Get in the headspace' },
     ];
     return (
       <div className="view">
@@ -208,7 +208,7 @@ export default function Guide({ initial = 'hub' }: { initial?: Page }) {
         <div className="grid2">
           {cards.map((c) => (
             <button className="qlink" key={c.p} onClick={() => setPage(c.p)}>
-              <span className="ql-i">{c.icon}</span>
+              <span className="ql-i"><svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={c.icon} /></svg></span>
               <div className="ql-t">{c.title}</div>
               <div className="ql-s">{c.sub}</div>
             </button>

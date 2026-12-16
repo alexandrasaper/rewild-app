@@ -390,6 +390,7 @@ export default function App() {
   const [view, setView] = useState<View>('home');
   const [preview, setPreview] = useState(false);
   const [jumpTo, setJumpTo] = useState<number | null>(null);
+  const [backTo, setBackTo] = useState<View | null>(null);
   // Host preview: visit "?day=N" to see the app as it looks on trip day N.
   const now = useMemo(() => {
     const sim = new URLSearchParams(window.location.search).get('day');
@@ -405,8 +406,13 @@ export default function App() {
   }, []);
 
   const onJump = (day: number) => {
+    setBackTo(view);
     setView('itinerary');
     setJumpTo(day);
+  };
+  const openView = (target: View) => {
+    setBackTo(view);
+    setView(target);
   };
 
   // Host mode: visit "?host=1" to post updates (later: real host login).
@@ -414,12 +420,14 @@ export default function App() {
 
   const [shareInitial, setShareInitial] = useState<Template>('bone');
   const openShare = (tpl: Template = 'bone') => {
+    setBackTo(view);
     setShareInitial(tpl);
     setView('share');
   };
 
   const [guideInitial, setGuideInitial] = useState<Page>('hub');
   const openGuide = (page: Page = 'hub') => {
+    setBackTo(view);
     setGuideInitial(page);
     setView('guide');
   };
@@ -473,11 +481,16 @@ export default function App() {
         <span>{refreshing ? 'Refreshing…' : pull > THRESHOLD ? 'Release to refresh' : 'Pull down to refresh'}</span>
       </div>
       <header className="topbar">
+        {backTo && (
+          <button className="backbtn" onClick={() => { setView(backTo); setBackTo(null); }} aria-label="Back">
+            <span className="bchev">‹</span> Back
+          </button>
+        )}
         <img className="logo" src={`${import.meta.env.BASE_URL}images/rewild-logo-dark.png`} alt="REWILD" />
         <div className="sub">Southern Africa · March 2027</div>
       </header>
 
-      {view === 'home' && <Home now={now} go={setView} onJump={onJump} openShare={openShare} openGuide={openGuide} onRefresh={doRefresh} />}
+      {view === 'home' && <Home now={now} go={openView} onJump={onJump} openShare={openShare} openGuide={openGuide} onRefresh={doRefresh} />}
       {view === 'itinerary' && (
         <Itinerary now={now} preview={preview} setPreview={setPreview} jumpTo={jumpTo} onConsumed={() => setJumpTo(null)} />
       )}
@@ -488,7 +501,7 @@ export default function App() {
 
       <nav className="nav">
         {navItems.map((n) => (
-          <button key={n.v} className={view === n.v ? 'on' : ''} onClick={() => { if (n.v === 'guide') setGuideInitial('hub'); setView(n.v); }}>
+          <button key={n.v} className={view === n.v ? 'on' : ''} onClick={() => { if (n.v === 'guide') setGuideInitial('hub'); setBackTo(null); setView(n.v); }}>
             <NavIcon d={n.d} />
             <span className="lab">{n.label}</span>
           </button>

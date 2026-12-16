@@ -72,6 +72,29 @@ body {
   z-index: 5;
 }
 
+.backbtn {
+  position: absolute;
+  left: 10px;
+  top: calc(env(safe-area-inset-top) + 14px);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: none;
+  border: none;
+  color: var(--bronze-d);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 6px 8px;
+  z-index: 6;
+}
+
+.backbtn .bchev {
+  font-size: 20px;
+  line-height: 1;
+}
+
 .logo {
   height: 26px;
   width: auto;
@@ -160,7 +183,7 @@ h3 {
   background:
     radial-gradient(120% 90% at 50% 0%, rgba(166, 123, 78, 0.1), transparent 60%),
     var(--bone-2);
-  margin: 14px 0 18px;
+  margin: 10px 0 18px;
 }
 
 .count-num {
@@ -451,9 +474,9 @@ h3 {
 /* Lighter day cards (color-spined per chapter) --------- */
 .day2 {
   border: 1px solid var(--rule);
-  border-left: 3px solid var(--bronze);
+  border-left: 9px solid var(--bronze);
   border-radius: 12px;
-  padding: 15px 16px 16px 18px;
+  padding: 15px 16px 16px 16px;
   margin: 0 0 11px;
   background: var(--bone);
 }

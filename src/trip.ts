@@ -78,13 +78,13 @@ export const trip: Trip = {
       label: 'Okavango Delta', country: 'Botswana', dayNumbers: [4, 5, 6, 7],
       chapter: 'II', nights: 4, dateLabel: 'March 29–April 2',
       hook: 'A flood that arrives once a year in the middle of a desert. Elephants wade. Lions swim.',
-      accent: '#6F8F52', tint: '#E5EAD6',
+      accent: '#5E7A6B', tint: '#E0E8E1',
     },
     {
       label: 'Cape Town', country: 'South Africa', dayNumbers: [8, 9, 10, 11],
       chapter: 'III', nights: 3, dateLabel: 'April 2–5',
       hook: 'ǁHui !Gaeb — Where Clouds Gather. A city at the foot of one of the oldest mountains on Earth.',
-      accent: '#3F6690', tint: '#DAE3EC',
+      accent: '#5B7891', tint: '#DEE6EB',
     },
   ],
   days: [
