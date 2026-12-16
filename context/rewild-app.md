@@ -71,6 +71,9 @@ cd dist && git add -A && git commit -m "Deploy" && git push origin gh-pages
 
 _Newest first. Each entry: the decision, then **Why**._
 
+### 2026-12-16 — Real host login is a BLOCKER before Supabase goes live
+The announcements composer currently appears for anyone who adds `?host=1` to the URL. Before Supabase is connected, it must sit behind Alexandra's real login so only she can post announcements to everyone. **Why:** once announcements write to the shared database, a URL flag is not access control. Database-side RLS already restricts writes to accounts in the `hosts` table; the app must match that with real authentication, not a URL switch.
+
 ### 2026-12-16 — Repo stays public (free GitHub Pages needs a public repo)
 Tried making the repo private on request; it took the live site offline, because free GitHub only serves Pages from a public repo. Reverted to public to keep the app live at the same URL. **Why:** the repo holds no secrets or guest data (enforced by `.gitignore`), and the live website is public regardless; guest data is protected by the login layer, not repo visibility. To go private later without breaking the app: upgrade to GitHub Pro (private repo + same-URL Pages), or move hosting (new URL).
 
@@ -102,10 +105,11 @@ Brand/voice standard, applied throughout app copy and assets. **Why:** Alexandra
 
 ## What's left to do
 
-- **Connect Supabase** — create the project, run `supabase/schema.sql`, add `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` to a local `.env` (gitignored). Turns bios + announcements live and shared. (See `SETUP.md`.)
+- 🚩 **BLOCKER — Real host login (do this before Supabase goes live).** The announcements composer currently appears for anyone who adds `?host=1` to the URL. Before Supabase is connected, gate it behind Alexandra's real login so **only she can post announcements to everyone**. The database already enforces host-only writes (RLS `is_host()` + a `hosts` table), but the app itself must require real auth, not a URL flag. **Do not connect Supabase until this is in place.**
+- **Connect Supabase** — _(blocked by the host-login item above)._ create the project, run `supabase/schema.sql`, add `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` to a local `.env` (gitignored). Turns bios + announcements live and shared. (See `SETUP.md`.)
 - **Guides & experts** — real bios + website/Instagram (only Alexandra has these).
 - **Guest directory** — self-fill behind login once Supabase is connected; use the Tally list only to confirm the roster, never commit it.
-- **Restrict sign-in** to invited guests; replace the `?host=1` preview switch with a real host login.
+- **Restrict guest sign-in** to invited women only (guest side; the host-login blocker above covers the host side).
 - **Push notifications** for announcements.
 - **Private repo (optional, later)** — only works alongside the live app on GitHub Pro (private repo + same URL) or by moving hosts (new URL, needs a sign-in). Currently public; no secrets/PII are committed. Optional custom domain later (e.g. app.rewild.thewayfaress.com).
 - **Guest photo album, in-app posting, DMs** — later / nice-to-have.
