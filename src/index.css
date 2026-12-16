@@ -142,7 +142,7 @@ h3 {
 
 /* Emblem masthead (home top banner) -------------------- */
 .masthead {
-  margin: 12px 0 8px;
+  margin: 14px 0 0;
 }
 
 .masthead img {
@@ -160,7 +160,7 @@ h3 {
   background:
     radial-gradient(120% 90% at 50% 0%, rgba(166, 123, 78, 0.1), transparent 60%),
     var(--bone-2);
-  margin: 22px 0 18px;
+  margin: 14px 0 18px;
 }
 
 .count-num {
