@@ -243,9 +243,9 @@ function TodayCard({ now, onJump }: { now: Date; onJump: (day: number) => void }
 // ── views ─────────────────────────────────────────────────────
 function Home({ now, go, onJump, openShare, openGuide, onRefresh }: { now: Date; go: (v: View) => void; onJump: (day: number) => void; openShare: (tpl?: Template) => void; openGuide: (page?: Page) => void; onRefresh: () => void }) {
   const status = tripStatus(now);
-  const fmt = (iso: string) =>
-    new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
-  const dateline = `${fmt(trip.startDate)} – ${fmt(trip.endDate)} ${new Date(`${trip.endDate}T12:00:00`).getFullYear()}`;
+  const startMs = new Date(`${trip.startDate}T12:00:00`).getTime();
+  const windowMs = 365 * 86400000;
+  const horizonPct = Math.max(5, Math.min(97, ((now.getTime() - (startMs - windowMs)) / windowMs) * 100));
   return (
     <div className="view">
       <div className="masthead">
@@ -257,9 +257,16 @@ function Home({ now, go, onJump, openShare, openGuide, onRefresh }: { now: Date;
             <p className="count-eyebrow">The countdown</p>
             <div className="count-figure">
               <span className="count-num">{status.days}</span>
-              <span className="count-unit">{status.days === 1 ? 'day' : 'days'}</span>
+              <span className="count-unit">{status.days === 1 ? 'day to go' : 'days to go'}</span>
             </div>
-            <p className="count-dateline">{dateline}</p>
+            <div className="horizon">
+              <div className="horizon-track">
+                <div className="horizon-fill" style={{ width: `${horizonPct}%` }} />
+                <div className="horizon-dot" style={{ left: `${horizonPct}%` }} />
+                <span className="horizon-now" style={{ left: `${horizonPct}%` }}>you are here</span>
+              </div>
+              <div className="horizon-ends"><span /><span>26 Mar · departure</span></div>
+            </div>
           </>
         )}
         {status.phase === 'during' && (

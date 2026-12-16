@@ -226,6 +226,58 @@ h3 {
   margin-top: 14px;
 }
 
+.horizon {
+  margin: 22px 6px 2px;
+}
+
+.horizon-track {
+  position: relative;
+  height: 2px;
+  background: var(--rule);
+  border-radius: 2px;
+}
+
+.horizon-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 2px;
+  background: var(--bronze-d);
+  border-radius: 2px;
+}
+
+.horizon-dot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--bronze-d);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 4px var(--bone-2);
+}
+
+.horizon-now {
+  position: absolute;
+  top: 12px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--bronze-d);
+}
+
+.horizon-ends {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 30px;
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
 .count-label {
   font-size: 12px;
   letter-spacing: 0.26em;
