@@ -34,3 +34,11 @@ This repo is the **REWILD companion app** for Alexandra Saper (The Wayfaress). T
 - React 19 + TypeScript + Vite; installable PWA. `npm install` → `npm run dev` (localhost:5173).
 - Content is in editable data files: `src/trip.ts`, `src/guide.ts`, `src/people.ts`, `src/announcements.ts`.
 - Full details, run/deploy steps, and open tasks: **`context/rewild-app.md`**.
+
+## 6. Working notes & lessons (for any AI, incl. Claude Duet, Grok, ChatGPT)
+These are corrections Alexandra has already made — don't make her repeat them. (Mirrored in Notion: "REWILD — Working notes for any AI".)
+- **Facts, exact, never invented:** **30 women** public-facing (never 24); **3 countries**, **10 nights**; route Victoria Falls → **the Okavango Delta** (never "the Okavango") → Cape Town; **March 26 – April 5, 2027**. IG **@thewayfaress**; site **rewild.thewayfaress.com**. Don't invent stats; if a number isn't confirmed, compute or ask — don't guess.
+- **Voice:** editorial, warm, a little wry — never cheesy or over-dramatic. One-line "striking" hooks and overwrought copy read as AI; keep it plain and confident.
+- **Craft boundary:** an LLM here is good at typography, layout, copy, data, and *simple* geometry (lines, dots, rules). It is **not** good at illustration, icons, or drawn maps — hand those to a designer or image model, don't ship crude hand-drawn graphics on a premium brand. Always use the **real logo/emblem** assets, never an approximation.
+- **Shareables:** effortless only (no fill-in prompts, no hashtags); every card prints the handle + site. See the Shareables handoff (Notion) and the Dec 17 2026 entry in `context/rewild-app.md`.
+- **Working style:** verify before claiming done (check the live site/preview); confirm before deploys/pushes/sends ("draft" means draft). The installed PWA can show a **stale cached version** after a deploy — fix is a one-time reinstall (delete icon → open the app URL in Safari → reload → Add to Home Screen).
