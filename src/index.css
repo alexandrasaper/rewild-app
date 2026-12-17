@@ -986,6 +986,15 @@ h3 {
 }
 
 /* Shareables studio ------------------------------------ */
+.sc-stage {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--bone);
+  margin: 6px 0 16px;
+}
+
 .share-preview {
   width: 62%;
   max-width: 300px;

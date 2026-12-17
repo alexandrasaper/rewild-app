@@ -71,6 +71,26 @@ cd dist && git add -A && git commit -m "Deploy" && git push origin gh-pages
 
 _Newest first. Each entry: the decision, then **Why**._
 
+### 2026-12-17 — Shareables rebuilt as type-driven story cards (WIP, not deployed)
+
+**Status:** built in the repo, **committed but NOT deployed live**. Alexandra is **not 100% settled** on the set — this is a working draft to hand off (she may continue in another Claude surface, "Duet").
+
+**Purpose (agreed).** Shareables are a top-of-funnel jab for a premium $12K, by-application trip. Two jobs: (1) give the ~30 guests something *effortless* and identity-affirming to post (social proof), and (2) carry a findable path so a stranger can reach Alexandra. Every card prints **@thewayfaress** and **rewild.thewayfaress.com**. Rules learned the hard way (see [[feedback-shareables-principles]]): effortless only — **no** fill-in/"why I said yes" prompts, **no** hashtags, **no** invented stats, facts exact (30 women / 3 countries / 10 nights — [[reference-rewild-public-facts]]).
+
+**The six cards (in `src/ShareScreen.tsx`), approved directions + exact copy:**
+1. **going** — "I'M GOING TO / Southern Africa / REWILD · 26 March – 5 April 2027 / Victoria Falls · the Okavango Delta · Cape Town".
+2. **invitation** — the ink emblem engraving + "An all-women expedition" (serif italic) + "Southern Africa · March 2027".
+3. **journey** — the expedition as a 7-line typographic list: Fly into Victoria Falls / Cross into Botswana by land / A bush plane to Maun / Drive into the Okavango Delta / Helicopter over the floodplains / Mokoro to an island / Fly south to Cape Town.
+4. **route** — clean Strava-style vertical line: Victoria Falls (Zimbabwe · 3 nights) → the Okavango Delta (Botswana · 4 nights) → Cape Town (South Africa · 3 nights); footnote "~2,250 km · 1,400 miles — by air, road & water".
+5. **numbers** — big serif figures: 3 countries · 10 nights · ~2,250 km / 1,400 miles · 30 women.
+6. **countdown** — "THE COUNTDOWN / {N} days to go / 26 March – 5 April 2027" (N computed from `trip.startDate`).
+
+**How it's built.** Cards are real **HTML/CSS** (Cormorant + Inter), rendered in-app with a live scaled preview, and exported to a **1080×1920 PNG** via the `html-to-image` dependency (added). The `Template` type values are now `going|invitation|journey|route|numbers|countdown` (old `bone/photo/statement/recap` removed; `App.openShare` call sites updated). Fonts are **self-hosted** in `public/fonts/` (+ `<link>` in `index.html` to `/fonts/fonts.css`, which Vite rebases) so the PNG export can embed them (Google Fonts' cross-origin CSS can't be read by html-to-image) — this also makes the PWA's type work offline.
+
+**Rejected, and why (don't repeat):** a busy infographic **map** with transport icons dumped on the website's own map SVG (looked like a screenshot, cluttered); a vertical **transport timeline** (unbalanced — Vic Falls/Cape Town looked empty vs Botswana); crude hand-drawn **SVG/canvas icons** (Claude can't make polished graphics — stick to type, layout, data, and *simple* geometry like a line/dots; illustration goes to a designer/ChatGPT); a one-line **"hook"/quote** card ("The Smoke That Thunders" style) — reads as AI being dramatic/cheesy.
+
+**Open questions / to finish:** (a) confirm or replace the **~2,250 km / 1,400 mi** distance — it's Claude's great-circle estimate of Vic Falls→Kasane drive, Kasane→Maun flight, into the Delta, island hop, back to Maun, flight to Cape Town; (b) "**4 ecosystems**" was considered but only `numbers` currently omits it — decide how to frame/whether to use; (c) **balance the `invitation` card** (slightly top-heavy); (d) decide the final set and **deploy**; (e) **during-trip** shareables (daily "Day N" card, post-trip recap/testimonials) are a **separate plan**, not built.
+
 ### 2026-12-16 — Updates unread dot + swipe-back + Field-guide card alignment
 Added an **unread red dot on the Updates bell** in the bottom nav: shown when the newest posted update (`announcements`/`getAnnouncements`, capped to `postedAt <= now`) is newer than the last time this device opened Updates. The last-seen timestamp is stored in `localStorage` (`rw-updates-seen`) and set when the Updates screen is viewed, so the dot clears on view and stays cleared across sessions. (When real push + Supabase land, the same signal can drive a push notification.)
 

@@ -199,7 +199,7 @@ function RecapCard({ openShare }: { openShare: (tpl?: Template) => void }) {
           </div>
         ))}
       </div>
-      <button className="save-btn" onClick={() => openShare('recap')}>Create your recap</button>
+      <button className="save-btn" onClick={() => openShare('numbers')}>Create your recap</button>
     </div>
   );
 }
@@ -340,10 +340,10 @@ function Home({ now, go, onJump, openShare, openGuide, onRefresh }: { now: Date;
         </button>
       </div>
 
-      <button className="feature" onClick={() => openShare('bone')}>
+      <button className="feature" onClick={() => openShare('going')}>
         <span className="feature-eye">Shareables</span>
         <span className="feature-t">Create a story</span>
-        <span className="feature-s">Branded REWILD overlays for Instagram — a countdown, a live day tracker, or your own photo.</span>
+        <span className="feature-s">Ready-made REWILD cards for your stories — the journey, the route, a countdown, and more.</span>
         <span className="feature-cta">Open the studio →</span>
       </button>
 
@@ -455,8 +455,8 @@ export default function App() {
   // Host mode: visit "?host=1" to post updates (later: real host login).
   const isHost = new URLSearchParams(window.location.search).get('host') === '1';
 
-  const [shareInitial, setShareInitial] = useState<Template>('bone');
-  const openShare = (tpl: Template = 'bone') => {
+  const [shareInitial, setShareInitial] = useState<Template>('going');
+  const openShare = (tpl: Template = 'going') => {
     setBackTo(view);
     setShareInitial(tpl);
     setView('share');
