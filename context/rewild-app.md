@@ -71,6 +71,14 @@ cd dist && git add -A && git commit -m "Deploy" && git push origin gh-pages
 
 _Newest first. Each entry: the decision, then **Why**._
 
+### 2026-12-22 — Switched sign-in from magic link to a 6-digit email code (+ custom SMTP)
+
+Replaced the magic-**link** flow with a passwordless **6-digit OTP code** (`src/AuthScreen.tsx`: two steps — enter email → `signInWithOtp`, then enter code → `verifyOtp({ type: 'email' })`). **Why:** a magic link opens the phone's browser, which is a *separate* session from an installed home-screen PWA — so after clicking the link the installed app still showed the sign-in screen and could never log in. A typed code keeps the whole flow inside the app. Session still persists, so guests sign in once and stay signed in.
+
+- **Custom SMTP (required, not optional):** enabled custom SMTP in Supabase → Auth → Emails, sending through **Google Workspace** (smtp.gmail.com:465, auth user `alexandratsaper@thewayfaress.com` via a Gmail **app password**), sender shown as **REWILD &lt;rewild@thewayfaress.com&gt;** (rewild@ is an alias of the account). Needed for two reasons: (1) Supabase's built-in email is test-only (~a few/hour, spam-prone) and won't reach 30 guests; (2) editing the email templates to include the code is gated behind custom SMTP. The app password lives only in Supabase's encrypted SMTP config — **never in the repo**.
+- **Templates:** both **"Magic link or OTP"** and **"Confirm sign up"** now send `{{ .Token }}` (the 6-digit code), subject "Your REWILD sign-in code". Confirm-sign-up is edited too because a first-time guest is a brand-new user and may receive that email on their very first code.
+- **Still open:** same as below — (b) make Alexandra a host after her first login, and (a) lock sign-ups to invited guests before sharing widely.
+
 ### 2026-12-22 — Supabase backend + magic-link auth (the real data layer)
 
 Connected the app to **Supabase** (project "REWILD App", ref `vqeorpgmtxehwdyhxgws`). This is the "do it right" data layer we always wanted — chosen over Tally because the app's own features (live Who's-coming directory, push-to-everyone updates, shared photos, private-to-host details) are database+auth features Tally can't provide.

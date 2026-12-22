@@ -1997,3 +1997,9 @@ h3 {
   border: 1px solid var(--rule);
   flex: none;
 }
+
+.auth-code {
+  font-size: 28px;
+  letter-spacing: 0.4em;
+  font-variant-numeric: tabular-nums;
+}
