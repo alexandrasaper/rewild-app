@@ -43,6 +43,7 @@ create table if not exists public.profiles_public (
   does text,
   drew text,
   fun_fact text,
+  photo text,
   updated_at timestamptz default now()
 );
 alter table public.profiles_public enable row level security;
@@ -53,16 +54,18 @@ create policy "guests manage their own public profile"
   on public.profiles_public for all to authenticated
   using (id = auth.uid()) with check (id = auth.uid());
 
--- 4) PRIVATE PROFILES — flights, dietary, medical, emergency, insurance.
+-- 4) PRIVATE PROFILES — flights, allergies, medical, emergency, insurance.
 --    Readable ONLY by the owner and hosts. Writable ONLY by the owner.
 create table if not exists public.profiles_private (
   id uuid primary key references auth.users on delete cascade,
+  phone text,
   arrival text,
   departure text,
   dietary text,
   medical text,
   emergency text,
-  insurance text,
+  health_insurance text,
+  trip_insurance text,
   updated_at timestamptz default now()
 );
 alter table public.profiles_private enable row level security;

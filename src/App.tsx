@@ -6,7 +6,10 @@ import Directory from './DirectoryScreen';
 import Guide, { type Page } from './GuideScreen';
 import Updates from './UpdatesScreen';
 import Share, { type Template } from './ShareScreen';
-import { getAnnouncements } from './lib/api';
+import AuthScreen from './AuthScreen';
+import { getAnnouncements, checkIsHost } from './lib/api';
+import { supabase, isSupabaseConfigured } from './lib/supabaseClient';
+import type { Session } from '@supabase/supabase-js';
 
 // Injected at build time (see vite.config.ts) so the app shows when it last updated.
 declare const __BUILD_ID__: string;
@@ -242,24 +245,64 @@ function TodayCard({ now, onJump }: { now: Date; onJump: (day: number) => void }
 }
 
 // ── views ─────────────────────────────────────────────────────
-function Home({ now, go, onJump, openShare, openGuide, onRefresh }: { now: Date; go: (v: View) => void; onJump: (day: number) => void; openShare: (tpl?: Template) => void; openGuide: (page?: Page) => void; onRefresh: () => void }) {
+// Rolling-ticker number (departure-board style): each digit is a column of
+// 0–9 that slides to the right digit; CSS transition makes it roll.
+function Odometer({ value, start }: { value: number; start: number }) {
+  const [v, setV] = useState(start);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setV(value));
+    return () => cancelAnimationFrame(id);
+  }, [value]);
+  const target = String(value);
+  const cur = String(v).padStart(target.length, '0').slice(-target.length);
+  return (
+    <div className="odo" role="text" aria-label={`${value}`}>
+      {target.split('').map((_, i) => {
+        const d = Number(cur[i]) || 0;
+        return (
+          <span className="odo-col" key={i}>
+            <span className="odo-strip" style={{ transform: `translateY(-${d}em)` }}>
+              {Array.from({ length: 10 }, (_, n) => (
+                <span className="odo-n" key={n}>{n}</span>
+              ))}
+            </span>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function Home({ now, go, onJump, openShare, openGuide, onRefresh, hasUnread }: { now: Date; go: (v: View) => void; onJump: (day: number) => void; openShare: (tpl?: Template) => void; openGuide: (page?: Page) => void; onRefresh: () => void; hasUnread: boolean }) {
   const status = tripStatus(now);
   const startMs = new Date(`${trip.startDate}T12:00:00`).getTime();
   const windowMs = 365 * 86400000;
   const horizonPct = Math.max(5, Math.min(97, ((now.getTime() - (startMs - windowMs)) / windowMs) * 100));
+
+  const beforeDays = status.phase === 'before' ? status.days : null;
+  // Rolling ticker: the digits roll from the last count this device saw to the
+  // current one. Only roll when the day actually changed and the digit count
+  // matches (so columns line up); otherwise just show the current number.
+  const [rollStart] = useState(() => {
+    if (beforeDays == null) return 0;
+    const prev = Number(localStorage.getItem('rw-countdown-days') || '0');
+    return prev > beforeDays && String(prev).length === String(beforeDays).length ? prev : beforeDays;
+  });
+  useEffect(() => {
+    if (beforeDays != null) localStorage.setItem('rw-countdown-days', String(beforeDays));
+  }, [beforeDays]);
+
   return (
     <div className="view">
       <div className="masthead">
-        <img src={`${import.meta.env.BASE_URL}images/emblems/emblem-banner-ink.png`} alt="The REWILD emblem — bee-eater, bee, cheetah, elephant and protea" />
+        <img src={`${import.meta.env.BASE_URL}images/emblems/emblem-banner-ink.png`} alt="REWILD emblem — bee-eater, cheetah, bee, protea and elephant" />
       </div>
       <div className="hero">
         {status.phase === 'before' && (
           <>
             <p className="count-eyebrow">The countdown</p>
-            <div className="count-figure">
-              <span className="count-num">{status.days}</span>
-              <span className="count-unit">{status.days === 1 ? 'day to go' : 'days to go'}</span>
-            </div>
+            <Odometer value={status.days} start={rollStart} />
+            <p className="count-sub">{status.days === 1 ? 'day to go' : 'days to go'}</p>
             <div className="horizon">
               <div className="horizon-track">
                 <div className="horizon-fill" style={{ width: `${horizonPct}%` }} />
@@ -282,7 +325,11 @@ function Home({ now, go, onJump, openShare, openGuide, onRefresh }: { now: Date;
             <div className="count-label">Until next time</div>
           </>
         )}
-        <p className="tagline">{trip.tagline}</p>
+        {hasUnread ? (
+          <button className="hero-nudge live" onClick={() => go('updates')}>A new update is waiting →</button>
+        ) : (
+          <p className="hero-nudge">You're all caught up.</p>
+        )}
       </div>
 
       {status.phase === 'during' && <TodayCard now={now} onJump={onJump} />}
@@ -452,8 +499,29 @@ export default function App() {
     setView(target);
   };
 
-  // Host mode: visit "?host=1" to post updates (later: real host login).
-  const isHost = new URLSearchParams(window.location.search).get('host') === '1';
+  // Auth: when Supabase is configured, guests sign in with a magic link.
+  // `authReady` gates the first render so we don't flash the app before we know.
+  const [session, setSession] = useState<Session | null>(null);
+  const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
+  const [isHost, setIsHost] = useState(false);
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) {
+      checkIsHost().then(setIsHost);
+      return;
+    }
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setAuthReady(true);
+      if (data.session) checkIsHost().then(setIsHost);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
+      setSession(s);
+      setAuthReady(true);
+      if (s) checkIsHost().then(setIsHost);
+      else setIsHost(false);
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
 
   const [shareInitial, setShareInitial] = useState<Template>('going');
   const openShare = (tpl: Template = 'going') => {
@@ -529,6 +597,10 @@ export default function App() {
     { v: 'updates', label: 'Updates', d: Ico.updates },
   ];
 
+  // Gate the app behind sign-in once a backend is connected.
+  if (isSupabaseConfigured && !authReady) return <div className="app auth-loading" />;
+  if (isSupabaseConfigured && !session) return <AuthScreen />;
+
   return (
     <div className="app" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
       <div className="ptr" style={{ height: refreshing ? 44 : pull }}>
@@ -544,7 +616,7 @@ export default function App() {
         <div className="sub">Southern Africa · March 2027</div>
       </header>
 
-      {view === 'home' && <Home now={now} go={openView} onJump={onJump} openShare={openShare} openGuide={openGuide} onRefresh={doRefresh} />}
+      {view === 'home' && <Home now={now} go={openView} onJump={onJump} openShare={openShare} openGuide={openGuide} onRefresh={doRefresh} hasUnread={hasUnreadUpdates} />}
       {view === 'itinerary' && (
         <Itinerary now={now} preview={preview} setPreview={setPreview} jumpTo={jumpTo} onConsumed={() => setJumpTo(null)} />
       )}

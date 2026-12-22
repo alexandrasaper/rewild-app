@@ -108,8 +108,8 @@ function renderTemplate(t: Template, now: Date) {
   if (t === 'invitation') {
     return (
       <>
-        <img src={`${BASE}images/emblems/emblem-banner-ink.png`} alt="" style={{ width: 820, marginTop: 300 }} />
-        <div style={{ ...center, flex: 'none', marginTop: 40 }}>
+        <img src={`${BASE}images/rewild-logo-dark.png`} alt="REWILD" style={{ width: 440, marginTop: 420 }} />
+        <div style={{ ...center, flex: 'none', marginTop: 70 }}>
           <div style={{ fontFamily: SERIF, fontWeight: 500, fontStyle: 'italic', fontSize: 104, lineHeight: 1.1 }}>An all-women expedition</div>
           {rule}
           <div style={{ fontSize: 34, letterSpacing: '0.24em', color: BRONZE_D }}>SOUTHERN AFRICA · MARCH 2027</div>

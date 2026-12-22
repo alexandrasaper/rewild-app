@@ -71,6 +71,17 @@ cd dist && git add -A && git commit -m "Deploy" && git push origin gh-pages
 
 _Newest first. Each entry: the decision, then **Why**._
 
+### 2026-12-22 — Supabase backend + magic-link auth (the real data layer)
+
+Connected the app to **Supabase** (project "REWILD App", ref `vqeorpgmtxehwdyhxgws`). This is the "do it right" data layer we always wanted — chosen over Tally because the app's own features (live Who's-coming directory, push-to-everyone updates, shared photos, private-to-host details) are database+auth features Tally can't provide.
+
+- **Auth:** passwordless **magic-link** sign-in (`src/AuthScreen.tsx`). The whole app is gated behind login when Supabase is configured (`App` checks session; `authReady` avoids a flash). Session persists; sign-out lives at the bottom of My bio.
+- **Schema + RLS:** ran `supabase/schema.sql` — tables `hosts`, `announcements`, `profiles_public`, `profiles_private`, plus `is_host()`. Security rules: private details readable only by owner + host; public bios readable by any signed-in guest; announcements readable by all signed-in, writable only by hosts. **This resolves the §1 BLOCKER** — the Updates composer is now gated on real host auth (`checkIsHost()` → `is_host()` RPC), not `?host=1`.
+- **Wiring:** `src/lib/api.ts` reads/writes bios (public + private, incl. `phone` and `photo`), announcements, and the live directory (`getPublicProfiles`). Directory shows real guests (empty state until they fill in); photos stored as data URLs in `profiles_public.photo` for now (Storage later if needed).
+- **Config:** keys in gitignored `.env` (publishable key — safe in the client because RLS protects data; the secret key never ships). Supabase Auth → Site URL = the live app; redirect URLs allow the live site and localhost.
+
+**Still open before sharing widely:** (a) lock sign-ups to invited guests (disable open sign-up + invite the ~30 emails) — until then anyone with the URL could create a guest account and see the directory; (b) make Alexandra a **host** (insert her `user_id` into `public.hosts` after her first login); (c) the Dec 17 shareables are still built-but-not-finalized.
+
 ### 2026-12-17 — Shareables rebuilt as type-driven story cards (WIP, not deployed)
 
 **Status:** built in the repo, **committed but NOT deployed live**. Alexandra is **not 100% settled** on the set — this is a working draft to hand off (she may continue in another Claude surface, "Duet").

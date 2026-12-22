@@ -4,6 +4,56 @@ import { getAnnouncements, addAnnouncement, isSupabaseConfigured } from './lib/a
 
 const KINDS: Announcement['kind'][] = ['note', 'reminder', 'schedule'];
 
+// Expandable "add to home screen" guide. Hides itself once the app is already
+// installed (running in standalone mode).
+function InstallGuide() {
+  const [open, setOpen] = useState(false);
+  const nav = navigator as Navigator & { standalone?: boolean };
+  const standalone =
+    window.matchMedia?.('(display-mode: standalone)').matches || nav.standalone === true;
+  if (standalone) return null;
+  const ua = navigator.userAgent || '';
+  const isIOS = /iphone|ipad|ipod/i.test(ua);
+  const isAndroid = /android/i.test(ua);
+  return (
+    <div className={`install-card${open ? ' open' : ''}`}>
+      <button className="install-head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <span className="ic-txt">
+          <span className="ic-title">Add REWILD to your home screen</span>
+          <span className="ic-sub">So it opens like an app. Tap for the steps.</span>
+        </span>
+        <span className="ic-chev">{open ? '–' : '+'}</span>
+      </button>
+      {open && (
+        <div className="install-steps">
+          {(isIOS || !isAndroid) && (
+            <div className="install-os">
+              <p className="install-os-t">iPhone / iPad — in Safari</p>
+              <ol>
+                <li>Open this page in <strong>Safari</strong> (it won't work from another browser).</li>
+                <li>Tap the <strong>Share</strong> icon — the square with an arrow pointing up.</li>
+                <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+                <li>Tap <strong>Add</strong>. The REWILD icon appears on your home screen.</li>
+              </ol>
+            </div>
+          )}
+          {(isAndroid || !isIOS) && (
+            <div className="install-os">
+              <p className="install-os-t">Android — in Chrome</p>
+              <ol>
+                <li>Open this page in <strong>Chrome</strong>.</li>
+                <li>Tap the <strong>⋮</strong> menu in the top-right corner.</li>
+                <li>Tap <strong>Add to Home screen</strong> (or <strong>Install app</strong>).</li>
+                <li>Tap <strong>Add</strong>. The REWILD icon appears on your home screen.</li>
+              </ol>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Updates({ isHost }: { isHost: boolean }) {
   const [items, setItems] = useState<Announcement[] | null>(null);
   const [title, setTitle] = useState('');
@@ -29,6 +79,8 @@ export default function Updates({ isHost }: { isHost: boolean }) {
         <p className="eyebrow">From Alexandra</p>
         <h2>Updates</h2>
       </div>
+
+      <InstallGuide />
 
       {isHost && (
         <div className="composer">

@@ -66,9 +66,10 @@ export async function getMyBio(): Promise<BioForm> {
       return {
         ...EMPTY_BIO,
         name: p?.full_name ?? '', homeBase: p?.home_base ?? '', does: p?.does ?? '',
-        drew: p?.drew ?? '', funFact: p?.fun_fact ?? '',
-        arrival: q?.arrival ?? '', departure: q?.departure ?? '', dietary: q?.dietary ?? '',
-        medical: q?.medical ?? '', emergency: q?.emergency ?? '', insurance: q?.insurance ?? '',
+        drew: p?.drew ?? '', funFact: p?.fun_fact ?? '', photo: p?.photo ?? '',
+        phone: q?.phone ?? '', arrival: q?.arrival ?? '', departure: q?.departure ?? '', dietary: q?.dietary ?? '',
+        medical: q?.medical ?? '', emergency: q?.emergency ?? '',
+        healthInsurance: q?.health_insurance ?? '', tripInsurance: q?.trip_insurance ?? '',
       };
     }
   }
@@ -85,14 +86,49 @@ export async function saveMyBio(bio: BioForm): Promise<void> {
     const user = auth?.user;
     if (user) {
       await supabase.from('profiles_public').upsert({
-        id: user.id, full_name: bio.name, home_base: bio.homeBase, does: bio.does, drew: bio.drew, fun_fact: bio.funFact,
+        id: user.id, full_name: bio.name, home_base: bio.homeBase, does: bio.does, drew: bio.drew, fun_fact: bio.funFact, photo: bio.photo,
       });
       await supabase.from('profiles_private').upsert({
-        id: user.id, arrival: bio.arrival, departure: bio.departure, dietary: bio.dietary,
-        medical: bio.medical, emergency: bio.emergency, insurance: bio.insurance,
+        id: user.id, phone: bio.phone, arrival: bio.arrival, departure: bio.departure, dietary: bio.dietary,
+        medical: bio.medical, emergency: bio.emergency,
+        health_insurance: bio.healthInsurance, trip_insurance: bio.tripInsurance,
       });
       return;
     }
   }
   try { localStorage.setItem(LS_BIO, JSON.stringify(bio)); } catch { /* ignore */ }
+}
+
+// ── Directory (public profiles, live) ─────────────────────────
+export type PublicProfile = {
+  id: string; name: string; homeBase: string; does: string; drew: string; funFact: string; photo: string;
+};
+
+// Returns the group's public profiles from Supabase, or null when there's no
+// backend / nothing saved yet (caller falls back to seed data).
+export async function getPublicProfiles(): Promise<PublicProfile[] | null> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from('profiles_public')
+      .select('*')
+      .order('full_name', { ascending: true });
+    if (!error && data) {
+      return (data as Record<string, string>[])
+        .map((r) => ({
+          id: r.id, name: r.full_name ?? '', homeBase: r.home_base ?? '',
+          does: r.does ?? '', drew: r.drew ?? '', funFact: r.fun_fact ?? '', photo: r.photo ?? '',
+        }))
+        .filter((p) => p.name.trim().length > 0);
+    }
+  }
+  return null;
+}
+
+// ── Auth / host ───────────────────────────────────────────────
+export async function checkIsHost(): Promise<boolean> {
+  if (isSupabaseConfigured && supabase) {
+    const { data } = await supabase.rpc('is_host');
+    return data === true;
+  }
+  return new URLSearchParams(window.location.search).get('host') === '1';
 }
