@@ -71,6 +71,14 @@ cd dist && git add -A && git commit -m "Deploy" && git push origin gh-pages
 
 _Newest first. Each entry: the decision, then **Why**._
 
+### 2026-12-22 — Locked sign-ups to invited guests + made Alexandra a host
+
+Closed the last two open items before the app can be shared.
+
+- **Host:** inserted Alexandra's account (`alexandra@thewayfaress.com` — the email she signs into the app with, *not* the `alexandratsaper@` Google login) into `public.hosts`. She can now post updates and read everyone's private details.
+- **Allowlist (lockdown):** added `public.allowed_emails` + a `before insert` trigger on `auth.users` (`enforce_email_allowlist`) that rejects any sign-up whose email isn't on the list — see `supabase/schema.sql`. Sign-ups stay open globally; the trigger is the gate, so invited guests still self-serve (enter email → code) and everyone else is turned away. **Why:** passwordless self-signup means without this, anyone with the URL could create a guest account and see the directory. The guest emails were loaded from the **REWILD Travelers** Notion table (24 committed travelers as of today) + Alexandra = 25 allowed; **the emails are guest data and are NOT committed** (only the table/trigger structure is). Adding a guest later = one row in `allowed_emails`.
+- **Friendlier rejection:** `AuthScreen` maps Supabase's generic "Database error saving new user" (what the trigger surfaces) to "This email isn't on the guest list…".
+
 ### 2026-12-22 — Switched sign-in from magic link to a 6-digit email code (+ custom SMTP)
 
 Replaced the magic-**link** flow with a passwordless **6-digit OTP code** (`src/AuthScreen.tsx`: two steps — enter email → `signInWithOtp`, then enter code → `verifyOtp({ type: 'email' })`). **Why:** a magic link opens the phone's browser, which is a *separate* session from an installed home-screen PWA — so after clicking the link the installed app still showed the sign-in screen and could never log in. A typed code keeps the whole flow inside the app. Session still persists, so guests sign in once and stay signed in.

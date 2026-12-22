@@ -21,8 +21,14 @@ export default function AuthScreen() {
     setErr('');
     const { error } = await supabase!.auth.signInWithOtp({ email: e, options: { shouldCreateUser: true } });
     setBusy(false);
-    if (error) setErr(error.message);
-    else setStep('code');
+    if (error) {
+      // The allowlist trigger blocks emails that aren't on the guest list; Supabase
+      // surfaces that as a generic "Database error saving new user" / signups-not-allowed.
+      const notInvited = /database error|saving new user|signups? not allowed|not_on_guest_list|not allowed/i.test(error.message);
+      setErr(notInvited
+        ? 'This email isn\u2019t on the guest list. Please use the exact email you were invited with, or contact Alexandra.'
+        : error.message);
+    } else setStep('code');
   };
 
   const verify = async () => {

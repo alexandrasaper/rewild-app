@@ -77,4 +77,29 @@ create policy "guests manage their own private profile"
   on public.profiles_private for all to authenticated
   using (id = auth.uid()) with check (id = auth.uid());
 
--- Done. Next: SETUP.md step 6 — make yourself a host.
+-- 6) GUEST ALLOWLIST — only invited emails may create an account.
+--    Sign-in is passwordless OTP with self-signup, so without this ANYONE with
+--    the URL could make a guest account. This gate restricts account creation to
+--    emails on the list. IMPORTANT: the emails themselves are guest data and are
+--    loaded separately in the Supabase SQL editor — they are NEVER committed here.
+create table if not exists public.allowed_emails (
+  email text primary key
+);
+alter table public.allowed_emails enable row level security;  -- no client policies; only the trigger (security definer) reads it
+
+create or replace function public.enforce_email_allowlist()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from public.allowed_emails a where a.email = lower(new.email)) then
+    raise exception 'not_on_guest_list';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists enforce_email_allowlist on auth.users;
+create trigger enforce_email_allowlist
+  before insert on auth.users
+  for each row execute function public.enforce_email_allowlist();
+
+-- Done. Hosts and allowed emails are loaded separately (never committed).
