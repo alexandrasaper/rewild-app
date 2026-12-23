@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { trip, type TripDay } from './trip';
 import { announcements, timeAgo } from './announcements';
+import { experts, initials, type Expert } from './people';
 import { computeRecap } from './recap';
 import Directory from './DirectoryScreen';
 import Guide, { type Page } from './GuideScreen';
 import Updates from './UpdatesScreen';
 import Share, { type Template } from './ShareScreen';
 import AuthScreen from './AuthScreen';
-import { getAnnouncements, checkIsHost } from './lib/api';
+import { getAnnouncements, checkIsHost, checkIsFounder } from './lib/api';
 import { supabase, isSupabaseConfigured } from './lib/supabaseClient';
 import type { Session } from '@supabase/supabase-js';
 
@@ -129,7 +130,32 @@ function InteractiveMap({ now, onJump }: { now: Date; onJump: (day: number) => v
 }
 
 // ── a single day ──────────────────────────────────────────────
-function DayCard({ day, now, preview, accent }: { day: TripDay; now: Date; preview: boolean; accent: string }) {
+// The guides/experts joining a given day. Tapping one opens their bio.
+function DayGuides({ ids, onPerson }: { ids?: string[]; onPerson: (id: string) => void }) {
+  if (!ids || ids.length === 0) return null;
+  const people = ids
+    .map((id) => experts.find((e) => e.id === id))
+    .filter((e): e is Expert => Boolean(e));
+  if (people.length === 0) return null;
+  return (
+    <div className="day-guides">
+      <div className="day-guides-eye">With you today</div>
+      <div className="day-guides-row">
+        {people.map((p) => (
+          <button key={p.id} className="guide-chip" onClick={() => onPerson(p.id)}>
+            <span className="avatar sm bronze">{initials(p.name)}</span>
+            <span className="guide-chip-txt">
+              <span className="guide-chip-name">{p.name}</span>
+              <span className="guide-chip-role">{p.role}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function DayCard({ day, now, preview, accent, onPerson }: { day: TripDay; now: Date; preview: boolean; accent: string; onPerson: (id: string) => void }) {
   const dateLabel = new Date(`${day.date}T12:00:00+02:00`).toLocaleDateString('en-GB', {
     weekday: 'short',
     day: 'numeric',
@@ -137,19 +163,42 @@ function DayCard({ day, now, preview, accent }: { day: TripDay; now: Date; previ
   });
   const detail = day.detail;
   const revealAt = detail ? new Date(detail.revealAt) : null;
-  const revealed = detail ? preview || now >= revealAt! : false;
+  const unlocked = detail ? preview || now >= revealAt! : false;
+  // The list stays summarized. An unlocked day expands in place to its full
+  // schedule on tap; a locked day shows only its summary until it unlocks.
+  const [open, setOpen] = useState(false);
 
-  return (
-    <div className="day2" id={`day-${day.dayNumber}`} style={{ borderLeftColor: accent }}>
+  const summary = (
+    <>
       <div className="day2-top">
-        <span className="day2-no" style={{ color: accent }}>Day {day.dayNumber}</span>
+        <span className="day2-no" style={{ color: unlocked ? accent : undefined }}>Day {day.dayNumber}</span>
         <span className="day2-date">{dateLabel}</span>
       </div>
       <h3 className="day2-title">{day.title}</h3>
       <p className="day2-over">{day.overview}</p>
       {day.stay && <div className="day2-stay">Overnight · {day.stay}</div>}
+    </>
+  );
 
-      {detail && revealed && (
+  return (
+    <div
+      className={`day2 ${unlocked ? 'is-unlocked' : 'is-locked'}`}
+      id={`day-${day.dayNumber}`}
+      style={unlocked ? { borderLeftColor: accent } : undefined}
+    >
+      {unlocked && detail ? (
+        <button className="day2-head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+          {summary}
+          <span className="day2-cta" style={{ color: accent }}>{open ? 'Hide the full day ▴' : 'See the full day ▾'}</span>
+        </button>
+      ) : (
+        <div className="day2-head day2-head-static">
+          {summary}
+          <span className="day2-lock">Unlocks the evening before</span>
+        </div>
+      )}
+
+      {unlocked && detail && open && (
         <div className="reveal">
           <ul className="sched">
             {detail.schedule.map((s, i) => (
@@ -176,6 +225,7 @@ function DayCard({ day, now, preview, accent }: { day: TripDay; now: Date; previ
             </div>
           )}
           {detail.note && <p className="note">{detail.note}</p>}
+          <DayGuides ids={day.people} onPerson={onPerson} />
         </div>
       )}
     </div>
@@ -244,6 +294,53 @@ function TodayCard({ now, onJump }: { now: Date; onJump: (day: number) => void }
   );
 }
 
+// Today's schedule — pinned to the top of the Itinerary during the trip.
+// Fully automated: it reads the current date against the pre-loaded day list,
+// so each morning the new day surfaces here with the rest of the trip below.
+function ItineraryToday({ now, onPerson }: { now: Date; onPerson: (id: string) => void }) {
+  const curr = currentDayNumber(now);
+  const today = trip.days.find((d) => d.dayNumber === curr);
+  if (!today) return null;
+  const leg = trip.legs.find((l) => l.dayNumbers.includes(today.dayNumber));
+  const accent = leg?.accent ?? 'var(--bronze)';
+  const det = today.detail;
+  const revealed = det ? now >= new Date(det.revealAt) : false;
+  const dateLabel = new Date(`${today.date}T12:00:00+02:00`).toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+  return (
+    <section className="today-block" style={{ borderLeftColor: accent }}>
+      <div className="today-top">
+        <span className="eyebrow" style={{ margin: 0, color: accent }}>Today’s schedule</span>
+        <span className="day-date">{dateLabel}</span>
+      </div>
+      <h3 className="h-card">Day {today.dayNumber} · {today.title}</h3>
+      <div className="day-region">{today.region} · {today.country}</div>
+      {revealed && det ? (
+        <ul className="sched">
+          {det.schedule.map((s, i) => (
+            <li key={i}>
+              <span className="t">{s.time}</span>
+              <span className="x">{s.text}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted today-locked">Tonight’s full plan unlocks this evening.</p>
+      )}
+      <DayGuides ids={today.people} onPerson={onPerson} />
+      <button
+        className="today-jump"
+        onClick={() => document.getElementById(`day-${today.dayNumber}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+      >
+        See today in the full itinerary →
+      </button>
+    </section>
+  );
+}
+
 // ── views ─────────────────────────────────────────────────────
 // Rolling-ticker number (departure-board style): each digit is a column of
 // 0–9 that slides to the right digit; CSS transition makes it roll.
@@ -273,11 +370,13 @@ function Odometer({ value, start }: { value: number; start: number }) {
   );
 }
 
-function Home({ now, go, onJump, openShare, openGuide, onRefresh, hasUnread }: { now: Date; go: (v: View) => void; onJump: (day: number) => void; openShare: (tpl?: Template) => void; openGuide: (page?: Page) => void; onRefresh: () => void; hasUnread: boolean }) {
+function Home({ now, go, onJump, openShare, openGuide, onRefresh, hasUnread, isFounder }: { now: Date; go: (v: View) => void; onJump: (day: number) => void; openShare: (tpl?: Template) => void; openGuide: (page?: Page) => void; onRefresh: () => void; hasUnread: boolean; isFounder: boolean }) {
   const status = tripStatus(now);
   const startMs = new Date(`${trip.startDate}T12:00:00`).getTime();
-  const windowMs = 365 * 86400000;
-  const horizonPct = Math.max(5, Math.min(97, ((now.getTime() - (startMs - windowMs)) / windowMs) * 100));
+  // 100-day countdown: the bar fills across the final 100 days before departure,
+  // so at ~94 days out the "you are here" dot sits near the very start.
+  const windowMs = 100 * 86400000;
+  const horizonPct = Math.max(2, Math.min(99, ((now.getTime() - (startMs - windowMs)) / windowMs) * 100));
 
   const beforeDays = status.phase === 'before' ? status.days : null;
   // Rolling ticker: the digits roll from the last count this device saw to the
@@ -297,6 +396,15 @@ function Home({ now, go, onJump, openShare, openGuide, onRefresh, hasUnread }: {
       <div className="masthead">
         <img src={`${import.meta.env.BASE_URL}images/emblems/emblem-banner-ink.png`} alt="REWILD emblem — bee-eater, cheetah, bee, protea and elephant" />
       </div>
+      {isFounder && (
+        <div className="founder-badge">
+          <span className="founder-mark">✦</span>
+          <span className="founder-text">
+            <span className="founder-t">Founding Circle</span>
+            <span className="founder-s">One of the first ten to say yes</span>
+          </span>
+        </div>
+      )}
       <div className="hero">
         {status.phase === 'before' && (
           <>
@@ -328,7 +436,7 @@ function Home({ now, go, onJump, openShare, openGuide, onRefresh, hasUnread }: {
         {hasUnread ? (
           <button className="hero-nudge live" onClick={() => go('updates')}>A new update is waiting →</button>
         ) : (
-          <p className="hero-nudge">You're all caught up.</p>
+          <button className="hero-nudge live" onClick={() => go('directory')}>Finish setting up your bio →</button>
         )}
       </div>
 
@@ -350,18 +458,6 @@ function Home({ now, go, onJump, openShare, openGuide, onRefresh, hasUnread }: {
         <p className="eyebrow">The route</p>
         <InteractiveMap now={now} onJump={onJump} />
       </div>
-
-      <button className="safety-link" onClick={() => openGuide('safety')}>
-        <svg className="sl-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-          <path d="M12 8v5M9.5 10.5h5" />
-        </svg>
-        <span className="sl-text">
-          <span className="sl-t">Safety &amp; essentials</span>
-          <span className="sl-s">Contacts, emergency numbers, insurance</span>
-        </span>
-        <span className="sl-arrow">→</span>
-      </button>
 
       <p className="eyebrow section-head" style={{ marginBottom: '12px' }}>Before we go</p>
       <div className="grid2">
@@ -388,10 +484,29 @@ function Home({ now, go, onJump, openShare, openGuide, onRefresh, hasUnread }: {
       </div>
 
       <button className="feature" onClick={() => openShare('going')}>
+        <span className="feature-ig">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="5" />
+            <circle cx="12" cy="12" r="4.2" />
+            <circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none" />
+          </svg>
+        </span>
         <span className="feature-eye">Shareables</span>
-        <span className="feature-t">Create a story</span>
-        <span className="feature-s">Ready-made REWILD cards for your stories — the journey, the route, a countdown, and more.</span>
+        <span className="feature-t">Create an Instagram story</span>
+        <span className="feature-s">Ready-made REWILD cards (customize by adding your own photos) for your story.</span>
         <span className="feature-cta">Open the studio →</span>
+      </button>
+
+      <button className="safety-link" onClick={() => openGuide('safety')}>
+        <svg className="sl-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+          <path d="M12 8v5M9.5 10.5h5" />
+        </svg>
+        <span className="sl-text">
+          <span className="sl-t">Safety &amp; essentials</span>
+          <span className="sl-s">Contacts, emergency numbers, insurance</span>
+        </span>
+        <span className="sl-arrow">→</span>
       </button>
 
       <button className="build" onClick={onRefresh}>Updated {__BUILD_ID__} · tap to refresh</button>
@@ -399,7 +514,7 @@ function Home({ now, go, onJump, openShare, openGuide, onRefresh, hasUnread }: {
   );
 }
 
-function Itinerary({ now, preview, setPreview, jumpTo, onConsumed }: { now: Date; preview: boolean; setPreview: (b: boolean) => void; jumpTo: number | null; onConsumed: () => void }) {
+function Itinerary({ now, preview, setPreview, jumpTo, onConsumed, onPerson }: { now: Date; preview: boolean; setPreview: (b: boolean) => void; jumpTo: number | null; onConsumed: () => void; onPerson: (id: string) => void }) {
   useEffect(() => {
     if (jumpTo != null) {
       const legIndex = trip.legs.findIndex((l) => l.dayNumbers.includes(jumpTo));
@@ -416,6 +531,8 @@ function Itinerary({ now, preview, setPreview, jumpTo, onConsumed }: { now: Date
         <p className="eyebrow">Ten nights · three countries</p>
         <h2>Itinerary</h2>
       </div>
+
+      {tripStatus(now).phase === 'during' && <ItineraryToday now={now} onPerson={onPerson} />}
 
       <div className="preview-bar">
         <div>
@@ -439,7 +556,7 @@ function Itinerary({ now, preview, setPreview, jumpTo, onConsumed }: { now: Date
             <p className="chapter-hook">{leg.hook}</p>
           </div>
           {trip.days.filter((d) => leg.dayNumbers.includes(d.dayNumber)).map((d) => (
-            <DayCard key={d.dayNumber} day={d} now={now} preview={preview} accent={leg.accent} />
+            <DayCard key={d.dayNumber} day={d} now={now} preview={preview} accent={leg.accent} onPerson={onPerson} />
           ))}
         </section>
       ))}
@@ -498,27 +615,36 @@ export default function App() {
     setBackTo(view);
     setView(target);
   };
+  // Open a specific guide/expert's bio in People.
+  const [personFocus, setPersonFocus] = useState<string | null>(null);
+  const openPerson = (id: string) => {
+    setBackTo(view);
+    setPersonFocus(id);
+    setView('directory');
+  };
 
   // Auth: when Supabase is configured, guests sign in with a magic link.
   // `authReady` gates the first render so we don't flash the app before we know.
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
   const [isHost, setIsHost] = useState(false);
+  const [isFounder, setIsFounder] = useState(false);
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
       checkIsHost().then(setIsHost);
+      checkIsFounder().then(setIsFounder);
       return;
     }
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setAuthReady(true);
-      if (data.session) checkIsHost().then(setIsHost);
+      if (data.session) { checkIsHost().then(setIsHost); checkIsFounder().then(setIsFounder); }
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
       setSession(s);
       setAuthReady(true);
-      if (s) checkIsHost().then(setIsHost);
-      else setIsHost(false);
+      if (s) { checkIsHost().then(setIsHost); checkIsFounder().then(setIsFounder); }
+      else { setIsHost(false); setIsFounder(false); }
     });
     return () => sub.subscription.unsubscribe();
   }, []);
@@ -616,11 +742,11 @@ export default function App() {
         <div className="sub">Southern Africa · March 2027</div>
       </header>
 
-      {view === 'home' && <Home now={now} go={openView} onJump={onJump} openShare={openShare} openGuide={openGuide} onRefresh={doRefresh} hasUnread={hasUnreadUpdates} />}
+      {view === 'home' && <Home now={now} go={openView} onJump={onJump} openShare={openShare} openGuide={openGuide} onRefresh={doRefresh} hasUnread={hasUnreadUpdates} isFounder={isFounder} />}
       {view === 'itinerary' && (
-        <Itinerary now={now} preview={preview} setPreview={setPreview} jumpTo={jumpTo} onConsumed={() => setJumpTo(null)} />
+        <Itinerary now={now} preview={preview} setPreview={setPreview} jumpTo={jumpTo} onConsumed={() => setJumpTo(null)} onPerson={openPerson} />
       )}
-      {view === 'directory' && <Directory />}
+      {view === 'directory' && <Directory focus={personFocus} onFocusConsumed={() => setPersonFocus(null)} />}
       {view === 'guide' && <Guide initial={guideInitial} />}
       {view === 'updates' && <Updates isHost={isHost} />}
       {view === 'share' && <Share now={now} initial={shareInitial} />}

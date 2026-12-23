@@ -93,7 +93,7 @@ function MyBio() {
         </div>
         <label className="field"><span>Name</span><input value={form.name} onChange={set('name')} placeholder="Your name" /></label>
         <label className="field"><span>Home base</span><input value={form.homeBase} onChange={set('homeBase')} placeholder="City, Country" /></label>
-        <label className="field"><span>You, in a few words</span><input value={form.does} onChange={set('does')} placeholder="mother · digital artist · yoga fiend" /></label>
+        <label className="field"><span>You, in a few words</span><input value={form.does} onChange={set('does')} placeholder="mother · digital artist · world-record mountain biker" /></label>
         <label className="field"><span>What you're most excited for</span><textarea value={form.drew} onChange={set('drew')} rows={2} placeholder="Seeing the Falls up close · elephants in the Delta · Cape Town sunsets" /></label>
         <label className="field"><span>Fun fact</span><input value={form.funFact} onChange={set('funFact')} /></label>
       </div>
@@ -123,10 +123,62 @@ function MyBio() {
   );
 }
 
+// ── guides & experts: a compact photo grid; tap a face to read the bio ──
+function GuidesGrid({ focus, onFocusConsumed }: { focus?: string | null; onFocusConsumed?: () => void }) {
+  const [sel, setSel] = useState<string | null>(null);
+  useEffect(() => {
+    if (!focus) return;
+    setSel(focus);
+    const id = requestAnimationFrame(() => {
+      document.getElementById('guide-bio')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      onFocusConsumed?.();
+    });
+    return () => cancelAnimationFrame(id);
+  }, [focus, onFocusConsumed]);
+  const selected = experts.find((e) => e.id === sel) ?? null;
+  return (
+    <>
+      <div className="guide-grid">
+        {experts.map((e) => (
+          <button
+            key={e.id}
+            className={`guide-tile${sel === e.id ? ' on' : ''}`}
+            onClick={() => setSel(sel === e.id ? null : e.id)}
+          >
+            {e.photo
+              ? <img className="guide-ava" src={e.photo} alt="" />
+              : <span className="guide-ava is-initials">{initials(e.name)}</span>}
+            <span className="guide-name">{e.name}</span>
+            <span className="guide-short">{e.short ?? e.role}</span>
+          </button>
+        ))}
+      </div>
+      {selected && (
+        <div className="guide-bio" id="guide-bio">
+          <p className="expert-role">{selected.role}</p>
+          <p className="expert-bio">{selected.bio}</p>
+          <div className="links">
+            {selected.website && selected.website !== '#' && (
+              <a className="link-btn" href={selected.website} target="_blank" rel="noreferrer">Website ↗</a>
+            )}
+            {selected.instagram && selected.instagram !== 'placeholder_handle' && (
+              <a className="link-btn" href={`https://instagram.com/${selected.instagram}`} target="_blank" rel="noreferrer">Instagram ↗</a>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 // ── the People view ───────────────────────────────────────────
-export default function Directory() {
-  const [tab, setTab] = useState<Tab>('guests');
+export default function Directory({ focus, onFocusConsumed }: { focus?: string | null; onFocusConsumed?: () => void } = {}) {
+  const [tab, setTab] = useState<Tab>(focus ? 'experts' : 'guests');
   const [live, setLive] = useState<Person[] | undefined>(undefined);
+  // When opened from a day's guide, land on the Guides tab (the grid selects them).
+  useEffect(() => {
+    if (focus) setTab('experts');
+  }, [focus]);
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     getPublicProfiles().then((rows) => {
@@ -167,30 +219,7 @@ export default function Directory() {
         )
       )}
 
-      {tab === 'experts' && (
-        <>
-          {experts.map((e) => (
-            <div key={e.id} className="person expert">
-              <div className="person-top">
-                <span className="avatar bronze">{initials(e.name)}</span>
-                <div className="person-id">
-                  <div className="person-name">{e.name}</div>
-                  <div className="person-sub">{e.role}</div>
-                </div>
-              </div>
-              <p className="expert-bio">{e.bio}</p>
-              <div className="links">
-                {e.website && e.website !== '#' && (
-                  <a className="link-btn" href={e.website} target="_blank" rel="noreferrer">Website ↗</a>
-                )}
-                {e.instagram && (
-                  <a className="link-btn" href={`https://instagram.com/${e.instagram}`} target="_blank" rel="noreferrer">Instagram ↗</a>
-                )}
-              </div>
-            </div>
-          ))}
-        </>
-      )}
+      {tab === 'experts' && <GuidesGrid focus={focus} onFocusConsumed={onFocusConsumed} />}
 
       {tab === 'me' && <MyBio />}
     </div>

@@ -248,7 +248,7 @@ export default function Share({ now, initial = 'going' }: { now: Date; initial?:
       </div>
 
       <button className="save-btn" onClick={download} disabled={busy}>{busy ? 'Preparing…' : 'Download for your story'}</button>
-      <p className="form-foot muted">Saves a story-sized image (1080×1920) to your phone — post it and tag the journey.</p>
+      <p className="form-foot muted">Saves a story-sized image (1080×1920) to your phone — post it and tag @thewayfaress.</p>
     </div>
   );
 }

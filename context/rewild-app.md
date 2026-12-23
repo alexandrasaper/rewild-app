@@ -71,6 +71,21 @@ cd dist && git add -A && git commit -m "Deploy" && git push origin gh-pages
 
 _Newest first. Each entry: the decision, then **Why**._
 
+### 2026-12-23 — Big screen-by-screen UX pass + no-login demo deploy
+
+Worked through the app screen by screen with Alexandra. All of this is content/UI in the data + component files; the Supabase backend is unchanged except for new tables/functions in `supabase/schema.sql` (see below).
+
+- **Home:** countdown is now a **100-day** window (dot starts at the left); "You're all caught up" → a persistent **"Finish setting up your bio →"** nudge; the three route stops are now **tappable button chips**; **"Before we go"** moved directly under the map and **"Safety & essentials"** dropped to the bottom; the shareables card is now **"Create an Instagram story"** with an IG icon. The map's "you are here" already auto-advances by date (Vic Falls → day 4 Delta → day 8 Cape Town) — confirmed, no change needed.
+- **Founding Circle:** first-ten guests see a **badge on Home**, keyed to their email via `is_founder()` + a `founder` flag on `allowed_emails`. Dev preview: `?founder=1`.
+- **Itinerary:** three **distinct destination colors** (Vic Falls blue, Delta green, Cape Town terracotta); **all venue/restaurant/lodge names scrubbed to descriptions** (per Alexandra: keep it vague until booked — add names back later); "Langa" → "Langa Township"; a date-driven **"Today's schedule"** pins to the top during the trip; day cards are now **collapsed summaries that expand on tap**, only once unlocked (locked days muted with "Unlocks the evening before"); each day/today can show **guides with you today** (chips → their bio). Vic Falls dining: removed Lookout Café; Zimbabwean-cuisine lunch **pulled** pending cost negotiation (see Pricing page note).
+- **People:** Guides & experts is now a **compact photo grid** (avatar + name + short role; tap → bio). Alexandra's bio rewritten (content creator + curator/host of group trips incl. REWILD; 77 countries; Cape Town). My-bio photo "+" centered; placeholder → "world-record mountain biker".
+- **Guide:** **packing list saves to the guest's account** (`packing_lists` table + device cache); **letter** replaced with the briefing-packet text (app-adapted) and signed in **Homemade Apple** (the packet's signature font, self-hosted in `public/fonts/`); **WhatsApp +1 602-615-5106** added to Contacts; **Visas** has a passport **dropdown** (gold, in a white card) that compiles one passport's rules, "Your passport" is now **checkmark bullets**, a universal SARS-declaration note, and a bold **"Always verify your own requirements."** disclaimer tied to a `*`; **Read·Watch·Listen** section icons; added **Naledi** and **The Ivory Game** (Netflix) to Watch.
+- **Shareables:** "tag the journey" → "tag @thewayfaress". Studio still makes type-only cards — **photo customization is promised on the Home card but not built yet** (open decision: build it or soften the copy).
+
+**Schema additions (in `supabase/schema.sql`, not yet run):** `packing_lists` table; `allowed_emails.founder` column + `is_founder()` function. Run these when Supabase is reconnected, and mark which emails are founders. Guest emails/founder flags are **never committed**.
+
+**No-login demo deploy:** deployed with `.env` set aside, so the build runs **unconfigured** — seed data, **no sign-in** — for a shareable friend demo at the live URL. This temporarily replaces the gated app; rebuild **with `.env`** to restore the real Supabase-backed, login-gated app.
+
 ### 2026-12-22 — Locked sign-ups to invited guests + made Alexandra a host
 
 Closed the last two open items before the app can be shared.

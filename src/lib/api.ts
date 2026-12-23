@@ -51,6 +51,32 @@ export async function addAnnouncement(input: { title: string; body: string; kind
   try { localStorage.setItem(LS_ANN, JSON.stringify(local)); } catch { /* ignore */ }
 }
 
+// ── Packing list (checkboxes saved to the guest's account) ────
+const LS_PACKING = 'rewild-packing';
+
+export async function getPacking(): Promise<Record<string, boolean>> {
+  if (isSupabaseConfigured && supabase) {
+    const { data: auth } = await supabase.auth.getUser();
+    const user = auth?.user;
+    if (user) {
+      const { data } = await supabase.from('packing_lists').select('items').eq('user_id', user.id).maybeSingle();
+      if (data?.items) return data.items as Record<string, boolean>;
+      return {};
+    }
+  }
+  try { return JSON.parse(localStorage.getItem(LS_PACKING) || '{}'); } catch { return {}; }
+}
+
+export async function savePacking(items: Record<string, boolean>): Promise<void> {
+  // Write the device cache immediately (instant + offline), then sync the account.
+  try { localStorage.setItem(LS_PACKING, JSON.stringify(items)); } catch { /* ignore */ }
+  if (isSupabaseConfigured && supabase) {
+    const { data: auth } = await supabase.auth.getUser();
+    const user = auth?.user;
+    if (user) await supabase.from('packing_lists').upsert({ user_id: user.id, items });
+  }
+}
+
 // ── My bio ────────────────────────────────────────────────────
 export async function getMyBio(): Promise<BioForm> {
   if (isSupabaseConfigured && supabase) {
@@ -131,4 +157,13 @@ export async function checkIsHost(): Promise<boolean> {
     return data === true;
   }
   return new URLSearchParams(window.location.search).get('host') === '1';
+}
+
+// Founding Circle — the first ten bookings, flagged by email in allowed_emails.
+export async function checkIsFounder(): Promise<boolean> {
+  if (isSupabaseConfigured && supabase) {
+    const { data } = await supabase.rpc('is_founder');
+    return data === true;
+  }
+  return new URLSearchParams(window.location.search).get('founder') === '1';
 }

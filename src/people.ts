@@ -18,6 +18,9 @@ export type Expert = {
   id: string;
   name: string;
   role: string; // what they lead on the trip
+  short?: string; // 2–3 word label for the compact grid tile, e.g. "Botswana safari guide"
+  region?: string; // which leg they're with: "Victoria Falls" | "Okavango Delta" | "Cape Town" | "Throughout"
+  photo?: string; // headshot URL/data-URL (falls back to initials)
   bio: string;
   website?: string;
   instagram?: string; // handle without the @
@@ -41,7 +44,9 @@ export const experts: Expert[] = [
     id: 'e1',
     name: 'Alexandra Saper',
     role: 'Host & curator',
-    bio: 'Founder of The Wayfaress and curator of REWILD Women’s Expeditions. A former Washington, D.C. attorney who left the law for a one-way flight to Bali — and, over eight years and 74 countries, became a travel storyteller. For the past four years she has organized and led group expeditions across Africa, the Middle East, and Central Asia. She lives between Bali and Cape Town.',
+    short: 'Host & curator',
+    region: 'Throughout',
+    bio: 'Founder of The Wayfaress. She left a Washington, D.C. law career for a one-way flight to Bali — choosing to pursue her passions and build the kind of life ten-year-old Alexandra would have been proud of. Today she works across two worlds: as a travel content creator, and as a curator and host of group trips, including REWILD Women’s Expeditions. She’s traveled to 77 countries so far, and lives in Cape Town.',
     website: 'https://rewild.thewayfaress.com',
     instagram: 'thewayfaress',
   },
@@ -49,6 +54,8 @@ export const experts: Expert[] = [
     id: 'e2',
     name: 'Guide Name',
     role: 'Lead safari guide · Okavango Delta',
+    short: 'Botswana safari guide',
+    region: 'Okavango Delta',
     bio: 'Placeholder bio — your Delta guide. What they specialise in, years in the bush, why guests love them.',
     website: '#',
     instagram: 'placeholder_handle',
@@ -57,6 +64,8 @@ export const experts: Expert[] = [
     id: 'e3',
     name: 'Workshop Leader',
     role: 'Workshop · reflection & storytelling',
+    short: 'Workshop leader',
+    region: 'Cape Town',
     bio: 'Placeholder bio — the expert leading your workshop sessions. Their background and what the session gives guests.',
     website: '#',
     instagram: 'placeholder_handle',
@@ -65,6 +74,8 @@ export const experts: Expert[] = [
     id: 'e4',
     name: 'Visiting Expert',
     role: 'Guest speaker · Cape Town',
+    short: 'Cape Town speaker',
+    region: 'Cape Town',
     bio: 'Placeholder bio — a visiting voice joining for a session in Cape Town.',
     website: '#',
     instagram: 'placeholder_handle',

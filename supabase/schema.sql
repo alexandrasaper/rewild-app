@@ -83,9 +83,19 @@ create policy "guests manage their own private profile"
 --    emails on the list. IMPORTANT: the emails themselves are guest data and are
 --    loaded separately in the Supabase SQL editor — they are NEVER committed here.
 create table if not exists public.allowed_emails (
-  email text primary key
+  email text primary key,
+  founder boolean not null default false  -- true for the Founding Circle (first 10 bookings)
 );
-alter table public.allowed_emails enable row level security;  -- no client policies; only the trigger (security definer) reads it
+alter table public.allowed_emails enable row level security;  -- no client policies; only the functions below (security definer) read it
+
+-- Is the signed-in guest part of the Founding Circle?
+create or replace function public.is_founder()
+returns boolean language sql security definer stable set search_path = public as $$
+  select exists (
+    select 1 from public.allowed_emails a
+    where a.email = lower(auth.email()) and a.founder
+  );
+$$;
 
 create or replace function public.enforce_email_allowlist()
 returns trigger language plpgsql security definer set search_path = public as $$
@@ -101,5 +111,16 @@ drop trigger if exists enforce_email_allowlist on auth.users;
 create trigger enforce_email_allowlist
   before insert on auth.users
   for each row execute function public.enforce_email_allowlist();
+
+-- 7) PACKING LISTS — each guest's packing checkboxes, saved to their account.
+create table if not exists public.packing_lists (
+  user_id uuid primary key references auth.users on delete cascade,
+  items jsonb not null default '{}'::jsonb,
+  updated_at timestamptz default now()
+);
+alter table public.packing_lists enable row level security;
+create policy "owner manages own packing list"
+  on public.packing_lists for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 -- Done. Hosts and allowed emails are loaded separately (never committed).

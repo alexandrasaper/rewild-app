@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   packing, packingNotes,
-  passportRules, visaPlan, visaTable, visaLinks, visaNote,
+  passportRules, visaTable, visaLinks, visaNote,
   health, healthDisclaimer,
   safety, library, letter,
 } from './guide';
+import { getPacking, savePacking } from './lib/api';
 
 export type Page = 'hub' | 'packing' | 'visas' | 'health' | 'safety' | 'library' | 'letter';
 
@@ -16,15 +17,16 @@ function BackBar({ onBack }: { onBack: () => void }) {
   );
 }
 
-// ── Packing (checkable, saved per device) ─────────────────────
+// ── Packing (checkable, saved to the guest's account) ─────────
 function Packing() {
-  const [checked, setChecked] = useState<Record<string, boolean>>(() => {
-    try { return JSON.parse(localStorage.getItem('rewild-packing') || '{}'); } catch { return {}; }
-  });
+  const [checked, setChecked] = useState<Record<string, boolean>>({});
+  useEffect(() => { getPacking().then(setChecked); }, []);
   const toggle = (key: string) => {
-    const next = { ...checked, [key]: !checked[key] };
-    setChecked(next);
-    try { localStorage.setItem('rewild-packing', JSON.stringify(next)); } catch { /* ignore */ }
+    setChecked((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      savePacking(next);
+      return next;
+    });
   };
   return (
     <>
@@ -54,31 +56,48 @@ function Packing() {
 
 // ── Visas & borders ───────────────────────────────────────────
 function Visas() {
+  const [sel, setSel] = useState<number | ''>('');
+  const row = sel === '' ? null : visaTable[sel];
   return (
     <>
       <div className="card">
         <p className="eyebrow">Your passport</p>
         {passportRules.map((r, i) => (
-          <div className="bullet" key={i}><span className="b-dot">—</span><span>{r}</span></div>
+          <div className="req" key={i}>
+            <svg className="req-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+            <span>{r}</span>
+          </div>
         ))}
       </div>
 
-      {visaPlan.map((c) => (
-        <div className="card filled" key={c.title}>
-          <h3 className="h-card">{c.title}</h3>
-          <p className="ann-body">{c.body}</p>
-        </div>
-      ))}
-
       <div className="section-head"><p className="eyebrow">What applies to your passport</p></div>
-      {visaTable.map((row) => (
-        <div className="card" key={row.passport}>
-          <div className="person-name" style={{ fontSize: '19px' }}>{row.passport}</div>
-          <div className="kv"><div className="k">Zimbabwe</div><div className="v">{row.zimbabwe}</div></div>
-          <div className="kv"><div className="k">Botswana</div><div className="v">{row.botswana}</div></div>
-          <div className="kv"><div className="k">South Africa</div><div className="v">{row.southAfrica}</div></div>
-        </div>
-      ))}
+      <div className="card passport-card">
+        <label className="field">
+          <span>Select your passport</span>
+          <select
+            className="passport-select"
+            value={sel}
+            onChange={(e) => setSel(e.target.value === '' ? '' : Number(e.target.value))}
+          >
+            <option value="">Choose your passport…</option>
+            {visaTable.map((r, i) => (
+              <option key={r.passport} value={i}>{r.passport}</option>
+            ))}
+          </select>
+        </label>
+        {row ? (
+          <>
+            <div className="passport-result">
+              <div className="kv"><div className="k">Zimbabwe</div><div className="v">{row.zimbabwe}</div></div>
+              <div className="kv"><div className="k">Botswana</div><div className="v">{row.botswana}</div></div>
+              <div className="kv"><div className="k">South Africa</div><div className="v">{row.southAfrica}</div></div>
+            </div>
+            <p className="field-hint" style={{ marginTop: '12px' }}>Everyone also files a quick, free online SARS declaration before flying into South Africa — we do it together before we leave Botswana.</p>
+          </>
+        ) : (
+          <p className="muted" style={{ marginTop: '12px' }}>Pick your passport to see what you need for each border.&thinsp;*</p>
+        )}
+      </div>
 
       <div className="card">
         <p className="eyebrow">Official links</p>
@@ -87,7 +106,7 @@ function Visas() {
         ))}
       </div>
 
-      <div className="notice">{visaNote}</div>
+      <div className="notice"><span className="note-star">*</span> <strong>Always verify your own requirements.</strong> {visaNote}</div>
     </>
   );
 }
@@ -146,6 +165,13 @@ function Safety() {
 }
 
 // ── Read · Watch · Listen ─────────────────────────────────────
+const KIND_ICON: Record<'Read' | 'Watch' | 'Listen', string> = {
+  // open book · play triangle · headphones
+  Read: 'M12 6.5C10.5 5.5 8.2 5 6 5s-3.4.4-4 1v13c.6-.6 2-1 4-1s3.8.6 6 1.8c2.2-1.2 4-1.8 6-1.8s3.4.4 4 1V6c-.6-.6-2-1-4-1s-3.8.5-6 1.5ZM12 6.5V20',
+  Watch: 'M8 5v14l11-7z',
+  Listen: 'M4 13v-1a8 8 0 0 1 16 0v1M6 15H4v3a2 2 0 0 0 2 2h0v-5ZM18 15h2v3a2 2 0 0 1-2 2h0v-5Z',
+};
+
 function Library() {
   const kinds: Array<'Read' | 'Watch' | 'Listen'> = ['Read', 'Watch', 'Listen'];
   return (
@@ -153,7 +179,10 @@ function Library() {
       <p className="sample-note">All optional — for anyone who wants a deeper look at the places, people, and history before we go.</p>
       {kinds.map((kind) => (
         <div className="card" key={kind}>
-          <p className="eyebrow">{kind}</p>
+          <div className="lib-kind-head">
+            <svg className="lib-kind-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={KIND_ICON[kind]} /></svg>
+            <p className="eyebrow" style={{ margin: 0 }}>{kind}</p>
+          </div>
           {library.filter((l) => l.kind === kind).map((l, i) => (
             <div className="lib-item2" key={i}>
               <div className="lib-head">

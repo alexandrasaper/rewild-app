@@ -34,6 +34,7 @@ export type TripDay = {
   title: string;
   overview: string; // always visible
   stay?: string; // overnight location
+  people?: string[]; // expert ids (from people.ts) guiding/joining this day
   detail?: DayDetail; // hidden until revealAt
 };
 
@@ -72,7 +73,7 @@ export const trip: Trip = {
       label: 'Victoria Falls', country: 'Zimbabwe', dayNumbers: [1, 2, 3],
       chapter: 'I', nights: 3, dateLabel: 'March 26–29',
       hook: 'Mosi-oa-Tunya — The Smoke That Thunders.',
-      accent: '#A6714E', tint: '#ECE1D1',
+      accent: '#5B7891', tint: '#DEE6EB',
     },
     {
       label: 'Okavango Delta', country: 'Botswana', dayNumbers: [4, 5, 6, 7],
@@ -84,7 +85,7 @@ export const trip: Trip = {
       label: 'Cape Town', country: 'South Africa', dayNumbers: [8, 9, 10, 11],
       chapter: 'III', nights: 3, dateLabel: 'April 2–5',
       hook: 'ǁHui !Gaeb — Where Clouds Gather. A city at the foot of one of the oldest mountains on Earth.',
-      accent: '#5B7891', tint: '#DEE6EB',
+      accent: '#AE5A3C', tint: '#F3DFD4',
     },
   ],
   days: [
@@ -95,14 +96,14 @@ export const trip: Trip = {
       region: 'Victoria Falls',
       title: 'Arrivals & welcome',
       overview: 'We gather in Victoria Falls and open the trip with a welcome dinner by the river.',
-      stay: 'Victoria Falls River Lodge',
+      stay: 'A riverside lodge on the Zambezi',
       detail: {
         revealAt: reveal('2027-03-25'),
         whatToWear: 'Travel-comfortable, with something easy for dinner and a light layer for the evening.',
         bring: ['Passport', 'Patience for the journey'],
         schedule: [
           { time: 'Afternoon', text: 'Arrivals & transfers to the lodge' },
-          { time: 'Evening', text: 'Welcome dinner at Victoria Falls River Lodge' },
+          { time: 'Evening', text: 'Welcome dinner at the lodge' },
         ],
         note: 'Settle in — no early start tomorrow.',
       },
@@ -114,7 +115,8 @@ export const trip: Trip = {
       region: 'Victoria Falls',
       title: 'The Falls & the river',
       overview: 'A private guided morning at the Falls, a game drive, and sundowners on the Zambezi.',
-      stay: 'Victoria Falls River Lodge',
+      stay: 'A riverside lodge on the Zambezi',
+      people: ['e1'],
       detail: {
         revealAt: reveal('2027-03-26'),
         whatToWear: 'Quick-dry layers and closed shoes for the Falls — you will get misted.',
@@ -122,7 +124,7 @@ export const trip: Trip = {
         schedule: [
           { time: 'Morning', text: 'Breakfast at the lodge' },
           { time: 'Morning', text: 'Private small-group guided tour of Victoria Falls' },
-          { time: 'Lunch', text: 'Lunch at Dusty Road' },
+          { time: 'Lunch', text: 'Lunch at the lodge' },
           { time: 'Afternoon', text: 'Game drive' },
           { time: 'Sunset', text: 'Sundowners by the river' },
           { time: 'Evening', text: 'Dinner at the lodge' },
@@ -135,8 +137,8 @@ export const trip: Trip = {
       country: 'Zimbabwe',
       region: 'Victoria Falls',
       title: 'Game drives & conservation',
-      overview: 'Dawn and afternoon game drives, a snare walk and conservation talk, and dinner at the Lookout Café.',
-      stay: 'Victoria Falls River Lodge',
+      overview: 'Dawn and afternoon game drives, a snare walk and conservation talk, and a private dinner at the edge of the falls.',
+      stay: 'A riverside lodge on the Zambezi',
       detail: {
         revealAt: reveal('2027-03-27'),
         whatToWear: 'Safari neutrals and a warm layer for the early drive.',
@@ -144,10 +146,10 @@ export const trip: Trip = {
         schedule: [
           { time: 'Early', text: 'Morning game drive' },
           { time: 'Morning', text: 'Breakfast at the lodge' },
-          { time: 'Late morning', text: 'Snare walk & conservation talk with Justin' }, // TBC name
+          { time: 'Late morning', text: 'Snare walk & conservation talk with a leading conservation expert' },
           { time: 'Lunch', text: 'Lunch at the lodge' },
           { time: 'Afternoon', text: 'Game drive' },
-          { time: 'Evening', text: 'Sundowners & dinner at the Lookout Café' },
+          { time: 'Evening', text: 'Sundowners & a private bush dinner at the edge of the falls' },
         ],
         note: 'Repack into a soft bag tonight — strict luggage limits on tomorrow’s bush flight.',
       },
@@ -183,6 +185,7 @@ export const trip: Trip = {
       title: 'Sunrise drive & bush concert',
       overview: 'A sunrise game drive, conservation talks, a boat safari, and a bush concert at sundown.',
       stay: 'Mobile camp, Okavango Delta',
+      people: ['e2', 'e1'],
       detail: {
         revealAt: reveal('2027-03-29'),
         whatToWear: 'Safari neutrals, warm layer for the dawn drive.',
@@ -241,7 +244,7 @@ export const trip: Trip = {
       region: 'Cape Town',
       title: 'South to Cape Town',
       overview: 'Out of the Delta and down to Cape Town — sundowners, live music, and a braai at the hotel.',
-      stay: 'Twelve Apostles Hotel',
+      stay: 'Our Cape Town hotel',
       detail: {
         revealAt: reveal('2027-04-01'),
         whatToWear: 'City-casual; Cape Town is cooler and breezy by the sea.',
@@ -249,7 +252,7 @@ export const trip: Trip = {
         schedule: [
           { time: 'Morning', text: 'Breakfast & mokoro back from the island' },
           { time: 'Midday', text: 'Drive to Maun, lunch (or boxed lunch)' },
-          { time: 'Afternoon', text: 'Flight Maun → Cape Town, check in at Twelve Apostles' },
+          { time: 'Afternoon', text: 'Flight Maun → Cape Town, check in at our hotel' },
           { time: 'Evening', text: 'Sundowners & live music, then a braai at the hotel' },
         ],
         note: 'Back to signal and soft beds.',
@@ -260,16 +263,16 @@ export const trip: Trip = {
       date: '2027-04-03',
       country: 'South Africa',
       region: 'Cape Town',
-      title: 'Foraging, penguins & Gold',
-      overview: 'A food-foraging workshop at Veld & Sea, penguins on the way back, and dinner at Gold.',
-      stay: 'Twelve Apostles Hotel',
+      title: 'Foraging, penguins & a feast',
+      overview: 'A coastal food-foraging workshop, penguins on the way back, and a dinner of pan-African cuisine with live drumming.',
+      stay: 'Our Cape Town hotel',
       detail: {
         revealAt: reveal('2027-04-02'),
         schedule: [
-          { time: 'Morning', text: 'Breakfast, then to Veld & Sea for the foraging workshop' },
-          { time: 'Lunch', text: 'Lunch at Veld & Sea' },
+          { time: 'Morning', text: 'Breakfast, then to a coastal foraging workshop' },
+          { time: 'Lunch', text: 'A foraged lunch by the sea' },
           { time: 'Afternoon', text: 'Visit the penguins on the drive back; rest at the hotel' },
-          { time: '18:45', text: 'Depart for dinner at Gold (seated 19:15)' },
+          { time: '18:45', text: 'Depart for dinner — pan-African cuisine with live drumming (seated 19:15)' },
           { time: '22:30', text: 'Home to the hotel' },
         ],
       },
@@ -279,18 +282,18 @@ export const trip: Trip = {
       date: '2027-04-04',
       country: 'South Africa',
       region: 'Cape Town',
-      title: 'Langa, Bo-Kaap & farewell',
-      overview: 'A music workshop in Langa, Cape Malay lunch and stories in Bo-Kaap, and a goodbye dinner.',
-      stay: 'Twelve Apostles Hotel',
+      title: 'Langa Township, Bo-Kaap & farewell',
+      overview: 'A music workshop in Langa Township, Cape Malay lunch and stories in Bo-Kaap, and a goodbye dinner.',
+      stay: 'Our Cape Town hotel',
       detail: {
         revealAt: reveal('2027-04-03'),
         schedule: [
-          { time: 'Morning', text: 'Depart for Langa township' },
-          { time: '09:00', text: 'Music workshop at Bridges — sound healing, Amapiano, performance' }, // TBC format
+          { time: 'Morning', text: 'Depart for Langa Township' },
+          { time: '09:00', text: 'Music workshop in Langa Township — sound healing, Amapiano, performance' },
           { time: '13:00', text: 'Cape Malay lunch in Bo-Kaap, with talk on food & culture' },
           { time: '14:00', text: 'Storytelling walks & home visits' },
-          { time: '16:30', text: 'Back at the hotel; sunset at the Leopard Bar' },
-          { time: 'Evening', text: 'Goodbye dinner at Kloof Street House' },
+          { time: '16:30', text: 'Back at the hotel; sunset at the hotel bar' },
+          { time: 'Evening', text: 'A goodbye dinner in the city' },
         ],
       },
     },

@@ -99,8 +99,8 @@ export const packingNotes: Note[] = [
 
 // ── Visas & borders ───────────────────────────────────────────
 export const passportRules: string[] = [
-  'Valid until at least October 5, 2027 — six months after the trip ends, which Zimbabwe and Botswana both require.',
-  'At least four completely blank visa pages (Zimbabwe asks 2–3, Botswana 3, South Africa 2). South Africa turns people away for this.',
+  'Valid until at least October 5, 2027.',
+  'At least four completely blank visa pages.',
   'In good condition, with no torn or loose pages.',
   'The name on every flight booking must match your passport exactly.',
 ];
@@ -181,8 +181,10 @@ export const safety: {
 } = {
   reach: [
     { label: 'Email', value: 'grouptrips@thewayfaress.com', href: 'mailto:grouptrips@thewayfaress.com' },
+    { label: 'WhatsApp', value: '+1 602-615-5106', href: 'https://wa.me/16026155106' },
     { label: 'Instagram', value: '@thewayfaress', href: 'https://instagram.com/thewayfaress' },
   ],
+
   emergencyIntro: 'On the trip, your first call is always me or your guide. These are the local emergency numbers in each country.',
   emergency: [
     { country: 'Zimbabwe', numbers: 'Police 995 · Ambulance 994' },
@@ -228,6 +230,8 @@ export const library: LibraryItem[] = [
   { kind: 'Watch', title: 'A United Kingdom', by: '2016', note: 'The love story behind the founding of modern Botswana.' },
   { kind: 'Watch', title: 'Invictus', by: '2009', note: 'Mandela, rugby, and the first years of the new South Africa.' },
   { kind: 'Watch', title: 'Shamwari Untamed', by: '2018 series', note: 'The wildlife team at Shamwari, the reserve beside Founders Lodge.' },
+  { kind: 'Watch', title: 'Naledi: A Baby Elephant’s Tale', by: '2016 · Netflix', link: 'https://www.netflix.com/search?q=Naledi%20baby%20elephant', note: 'An orphaned baby elephant raised at a camp in the Okavango Delta.' },
+  { kind: 'Watch', title: 'The Ivory Game', by: '2016 · Netflix', link: 'https://www.netflix.com/search?q=The%20Ivory%20Game', note: 'The fight against elephant poaching and the ivory trade.' },
   // Short films & talks
   { kind: 'Watch', title: 'Akashinga: The Brave Ones', by: 'National Geographic · 13 min', link: 'https://akashinga.org/about-us/akashinga-rangers', note: 'Zimbabwe’s all-women anti-poaching rangers. Free on YouTube.' },
   { kind: 'Watch', title: 'What I Learned From Nelson Mandela', by: 'Boyd Varty · TED · 15 min', link: 'https://www.ted.com/talks/boyd_varty_what_i_learned_from_nelson_mandela', note: 'A talk on ubuntu from the author of The Lion Tracker’s Guide to Life.' },
@@ -245,12 +249,13 @@ export const letter = {
   eyebrow: 'From me to you',
   title: 'A letter before we go',
   paragraphs: [
-    'Dear Friend,',
+    'Dear fellow Wayfaress,',
     'I have never led a trip quite like this one. REWILD is all women, crosses three countries, and is built around conservation and sustainability from start to finish. It is also one of the deepest, most transformative journeys I have ever designed.',
-    'Rewilding, for us, is a return to our own natural state — far from the noise, the tired old identities, the habits we stopped questioning, and the expectations placed on us and that we place on life. What becomes possible when we shed all of that, even for just eleven days? When we surround ourselves with women who believe anything is possible for each of us?',
-    'I designed this route myself, after years of traveling, working, and living across this continent. The partners behind our lodges, camps, and experiences are people I know and trust, and many are doing the slow work of protecting the land, communities, and stories we’ll walk through. The local experts and heroes of these places are the ones you’ll be learning from.',
-    'You’ll notice the itinerary is light on detail, and I’ve done that on purpose. You have the dates, the places, and everything you need to prepare. I’m keeping the rest back because some things are better when you don’t see them coming. You wanted an adventure, right?',
-    'A few honest notes. This is a real expedition. There will be early mornings, small planes, dust, a night under mosquito nets with no walls, and plans that change with the weather. There will also be luxurious beds, world-class wining and dining, and people looking after you at every step. Come rested and curious, and pack lighter than you think you should.',
+    'Rewilding, for us, is a return to our own natural state, far from the noise, the tired old identities, the habits we stopped questioning, and the expectations placed on us and that we place on life. What becomes possible when we shed all of that, even for just eleven days? When we surround ourselves with women who believe anything is possible for each of us? When we walk through places and experiences that inspire us to expect the extraordinary?',
+    'I designed this route myself, after years of traveling, working, and living across this continent. The partners behind our lodges, camps, and experiences are people I know and trust, and many of them are doing the slow work of protecting the land, communities, and stories we’ll be walking through. A big part of REWILD is setting the stage for them. The local experts and heroes of these places are the ones you’ll be learning from, and I hope those conversations stay with you as long as the wildlife does.',
+    'You’ll notice the itinerary here is light on detail, and I’ve done that on purpose. You have the dates, the places, and everything you need to prepare. I’m keeping the rest back because some things are better when you don’t see them coming. You wanted an adventure, right?',
+    'A few honest notes. This is a real expedition. There will be early mornings, regional flights, dust, a night under mosquito nets with no walls, and plans that change with the weather. There will also be luxurious beds, world-class wining and dining, and people looking after you at every step. Come rested and curious, and pack lighter than you think you should.',
+    'Take a little time in the field guide before we go, especially the visas, health, and packing sections. If you have a question at any point, email me at grouptrips@thewayfaress.com or send me a message on Instagram.',
     'I can’t wait to meet you.',
   ],
   signoff: 'Alexandra',
